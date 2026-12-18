@@ -1,0 +1,32 @@
+{
+ "sample": "data/dpe_test_v3.jsonl",
+ "n": 10190,
+ "mean_p_most_likely": 0.6026,
+ "observed_rate_most_likely": 0.5779,
+ "gap_points": 2.46,
+ "coverage_cep_interval_80": 0.7961,
+ "mean_log_score_model": -0.9985,
+ "mean_log_score_naive": -1.2158,
+ "reliability_bins": {
+  "20-40%": {
+   "n": 415,
+   "mean_p": 0.367,
+   "observed": 0.318
+  },
+  "40-60%": {
+   "n": 5489,
+   "mean_p": 0.516,
+   "observed": 0.503
+  },
+  "60-80%": {
+   "n": 3246,
+   "mean_p": 0.682,
+   "observed": 0.651
+  },
+  "80-100%": {
+   "n": 1040,
+   "mean_p": 0.905,
+   "observed": 0.85
+  }
+ }
+}

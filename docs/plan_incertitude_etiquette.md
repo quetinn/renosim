@@ -65,4 +65,26 @@ La table `tables/label_uncertainty.json` couvre 11 135 maisons, réparties en 25
 - **Groupes les plus resserrés.** 1989-2005 × gaz (0,84 à 1,36) et 1989-2005 × fioul (0,85 à
   1,40).
 
-*Mesure sur le test v3 : à suivre.*
+### 5.2 Mesure unique sur le test v3 (18/12/2026)
+
+Fichier : `validation/report/label_uncertainty_check_test_v3.json` (10 190 maisons).
+
+| Critère | Cible | Résultat | |
+|---|---|---|---|
+| Probabilité moyenne de l'étiquette la plus probable, comparée à la part de maisons où elle est exacte | écart ≤ 3 points | 60,3 % contre 57,8 % : 2,5 points | ✔ |
+| Couverture de l'intervalle à 80 % du Cep | 75 à 85 % | 79,6 % | ✔ |
+| Score logarithmique, comparé au modèle naïf | meilleur | −1,00 contre −1,22 | ✔ |
+
+Diagramme de fiabilité (probabilité annoncée → part de maisons où l'étiquette est exacte) :
+
+| Tranche | Maisons | Annoncé | Observé |
+|---|---:|---:|---:|
+| 20-40 % | 415 | 36,7 % | 31,8 % |
+| 40-60 % | 5 489 | 51,6 % | 50,3 % |
+| 60-80 % | 3 246 | 68,2 % | 65,1 % |
+| 80-100 % | 1 040 | 90,5 % | 85,0 % |
+
+**Lecture.** Les probabilités sont fiables à quelques points près. Elles restent légèrement
+optimistes, surtout quand le modèle est très sûr de lui (90 % annoncés, 85 % observés). C'est
+attendu : la distribution est mesurée par groupe et ne capte pas ce qui distingue deux maisons
+d'un même groupe. Rien n'est recalé.
