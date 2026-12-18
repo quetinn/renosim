@@ -592,3 +592,25 @@ refroidissement) sont documentés dans `validation/mapping.py` et la note de val
     traitement v1.1 : Rg du chauffage et Rs d'un ballon électrique.
 - **Impact mesuré (calibration v3 puis test v2) :** voir `docs/plan_validation_v1.2.md` §7-8.
 
+## D-29 — Probabilités d'étiquette : écart empirique par groupe (18/12/2026, branche v1.2)
+
+- **Statut :** codé (`uncertainty.py`, `tables/label_uncertainty.json`). Protocole :
+  `docs/plan_incertitude_etiquette.md`.
+- **Méthode officielle :** le DPE donne une étiquette unique, sans incertitude.
+- **RénoSim :**
+  - Le Cep et les émissions du moteur sont multipliés par les 99 quantiles du rapport
+    Cep_DPE / Cep_moteur, mesurés sur la calibration v3 par époque de construction et énergie
+    de chauffage.
+  - Chaque produit est classé avec les seuils officiels ; la part des quantiles dans chaque
+    classe donne sa probabilité.
+- **Hypothèses :**
+  1. Les émissions suivent le même écart relatif que la consommation.
+  2. Deux maisons d'un même groupe ont la même incertitude.
+  3. Les appartements reçoivent la distribution des maisons (signalé dans l'app).
+  4. L'écart mesuré est celui de la version 0.10.0 du moteur : toute modification du moteur
+     demande de refaire le calage (`validation/fit_label_uncertainty.py fit`).
+- **Vérification (test v3, une fois) :** probabilité annoncée 60,3 %, part observée 57,8 % ;
+  couverture de l'intervalle à 80 % : 79,6 % ; meilleur score logarithmique que le modèle
+  naïf. Les probabilités restent un peu optimistes au-dessus de 80 % (90 % annoncés, 85 %
+  observés).
+

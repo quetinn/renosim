@@ -649,6 +649,27 @@ Fichiers : `diagnosis_dhw_aux_calib_v3_v11.json`, `diagnosis_dhw_aux_calib_v3_v1
 `calibration_v1.2_grid.json`, `results_v9_calib_v3_v12.json`, `results_v9_final_test_v2.json`,
 `results_v9_final_test_v3.json`.
 
+## 9 ter. Probabilités d'étiquette (18/12/2026)
+
+L'app affiche maintenant la probabilité de chaque classe chez un diagnostiqueur (D-29).
+
+**Méthode.** Le modèle est mesuré, sans réglage à la main. Le plan a été écrit avant le calage
+(`docs/plan_incertitude_etiquette.md`) :
+- 99 quantiles du rapport Cep_DPE / Cep_moteur, calculés sur la calibration v3 ;
+- 25 groupes, par époque de construction et énergie de chauffage ;
+- une vérification unique sur le test v3.
+
+| Critère, fixé à l'avance | Cible | Test v3 |
+|---|---|---|
+| Probabilité de l'étiquette la plus probable : annoncée et observée | écart ≤ 3 points | 60,3 % contre 57,8 % ✔ |
+| Couverture de l'intervalle à 80 % du Cep | 75 à 85 % | 79,6 % ✔ |
+| Score logarithmique | meilleur que le modèle naïf | −1,00 contre −1,22 ✔ |
+
+**Diagramme de fiabilité.** Il est publié dans le plan. Les probabilités sont légèrement
+optimistes quand le modèle est très sûr de lui : 90 % annoncés, 85 % observés.
+
+Fichiers : `tables/label_uncertainty.json`, `label_uncertainty_check_test_v3.json`.
+
 ## 10. Historique
 
 - **v1 (04/07/2026)** : itérations 1 à 6, ±1 classe 90,8 % sur l'échantillon de calibration ;
@@ -674,3 +695,4 @@ Fichiers : `diagnosis_dhw_aux_calib_v3_v11.json`, `diagnosis_dhw_aux_calib_v3_v1
   - conformité du moteur pour les volets (Ujn) et l'eau chaude sanitaire (§9 bis) ;
   - mesure finale unique sur le test v2 et sur un nouveau test v3 ;
   - test v3 : ±1 classe 95,4 % brut et 89,8 % repondéré, exact 57,0 %, biais +4,2.
+- **v5.1 (18/12/2026)** : probabilités d'étiquette mesurées et vérifiées sur le test v3 (§9 ter).

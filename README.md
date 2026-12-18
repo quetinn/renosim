@@ -78,6 +78,10 @@ les versions de méthode) dans la [note de validation](validation/report/note_va
   air-eau, chaudière gaz à condensation, poêle à granulés), eau chaude (chauffe-eau
   thermodynamique ou couplage), ventilation (hygroréglable, double flux), protections solaires
   pour l'été.
+- **Étiquette avec son incertitude** : probabilité de chaque classe chez un diagnostiqueur, et
+  intervalle de consommation à 80 %. Ces probabilités sont mesurées sur 11 135 DPE ADEME, puis
+  vérifiées sur 10 190 autres maisons : l'étiquette annoncée la plus probable l'est vraiment dans
+  58 % des cas (60 % annoncés).
 - **Repères réglementaires** : alerte quand une isolation ou des fenêtres restent sous les
   performances minimales exigées pour des travaux, et rappel de l'obligation d'isoler lors d'un
   ravalement ou d'une réfection de toiture (avec les cas où elle ne s'applique pas).
@@ -170,11 +174,17 @@ quarto render validation/report
       anciens déterminés comme dans la méthode, puissance de chauffage et alerte PAC, puis une
       seule recalibration selon le protocole annoncé
 
-**Prochaines étapes** : volets en hiver (Ujn), ECS des PAC et appoint des PAC, choix ITE/ITI dans
-le geste murs, analyse du chauffage électrique.
+- [x] **v1.2** (18/12/2026) :
+  - isolation du plancher bas et repères réglementaires ;
+  - volets en hiver (Ujn) ;
+  - ECS des PAC double service, des ballons et des chaudières selon la méthode ;
+  - étiquette avec probabilités mesurées ;
+  - une seule mesure finale, faite sur un nouvel échantillon de test.
 
-**Plus tard** : étiquette probabiliste (Monte-Carlo sur les entrées inconnues), carbone gris des
-travaux, parcours par étapes de type audit réglementaire, validation contre des consommations
+**Prochaines étapes** : carbone gris des gestes (sources INIES), bornes du calage M-14 par
+étiquette de qualité, appoint des PAC, choix ITE/ITI dans le geste murs.
+
+**Plus tard** : parcours par étapes de type audit réglementaire, validation contre des consommations
 réelles. Hors périmètre : DPE à l'immeuble, calcul des aides, photovoltaïque, VAN/TRI.
 
 ## Licence et données

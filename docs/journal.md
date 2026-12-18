@@ -933,3 +933,20 @@ tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; v
 - Valorisation : étiquette en Monte-Carlo, carbone gris.
 - Fusion de #7 puis #8, à la demande de l'auteur.
 
+## 2026-12-18 (suite) — v1.2, valorisation : étiquette avec son incertitude
+
+**Fait :**
+- Plan écrit et commité avant le calage (`docs/plan_incertitude_etiquette.md`).
+- `uncertainty.py` et `tables/label_uncertainty.json` : 99 quantiles de Cep_DPE / Cep_moteur par
+  époque et énergie, calés sur la calibration v3 (`validation/fit_label_uncertainty.py`).
+- Vérification unique sur le test v3 : les trois critères fixés à l'avance sont tenus
+  (écart de 2,5 points, couverture 79,6 %, meilleur score logarithmique que le modèle naïf).
+- Bridge : `label_uncertainty` sur les résultats conventionnels (situation et scénarios).
+- App : barre « Et chez un diagnostiqueur ? » sur l'écran de situation, vérifiée dans le
+  navigateur.
+- D-29, CLAUDE.md §2.3, README, note de validation §9 ter. Moteur 0.11.0.
+
+**Carbone gris :** commencé mais pas codé. La base INIES (FDES et valeurs par défaut) n'offre ni
+export libre ni accès par les outils. Il faut récupérer les fiches à la main, sinon aucune valeur
+sourcée n'est disponible.
+
