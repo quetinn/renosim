@@ -1,0 +1,454 @@
+{
+  "sample": "data/dpe_calib_v3.jsonl",
+  "min_rows_per_group": 30,
+  "dhw_overall": {
+    "n": 11113,
+    "ratio": 0.959,
+    "engine_mean_kwh": 1917.2,
+    "dpe_mean_kwh": 1999.1
+  },
+  "dhw_by_generator": {
+    "Ballon électrique à accumulation vertical Catégorie B ou 2 étoiles": {
+      "n": 3636,
+      "ratio": 0.952,
+      "engine_mean_kwh": 2092.1,
+      "dpe_mean_kwh": 2197.0
+    },
+    "Chaudière gaz à condensation": {
+      "n": 1550,
+      "ratio": 0.921,
+      "engine_mean_kwh": 1755.0,
+      "dpe_mean_kwh": 1905.1
+    },
+    "Ballon électrique à accumulation vertical Autres ou inconnue": {
+      "n": 1081,
+      "ratio": 0.995,
+      "engine_mean_kwh": 2119.2,
+      "dpe_mean_kwh": 2130.1
+    },
+    "Ballon électrique à accumulation vertical Catégorie C ou 3 étoiles": {
+      "n": 920,
+      "ratio": 0.981,
+      "engine_mean_kwh": 1921.6,
+      "dpe_mean_kwh": 1958.8
+    },
+    "PAC double service": {
+      "n": 630,
+      "ratio": 1.114,
+      "engine_mean_kwh": 735.6,
+      "dpe_mean_kwh": 660.1
+    },
+    "CET sur air extérieur": {
+      "n": 590,
+      "ratio": 0.979,
+      "engine_mean_kwh": 540.5,
+      "dpe_mean_kwh": 552.1
+    },
+    "Chaudière fioul standard": {
+      "n": 496,
+      "ratio": 1.0,
+      "engine_mean_kwh": 3027.0,
+      "dpe_mean_kwh": 3026.9
+    },
+    "CET sur air ambiant (sur local non chauffé)": {
+      "n": 434,
+      "ratio": 1.031,
+      "engine_mean_kwh": 581.6,
+      "dpe_mean_kwh": 564.2
+    },
+    "Chaudière gaz standard": {
+      "n": 278,
+      "ratio": 0.9,
+      "engine_mean_kwh": 2100.9,
+      "dpe_mean_kwh": 2334.6
+    },
+    "Chaudière fioul basse température": {
+      "n": 245,
+      "ratio": 0.974,
+      "engine_mean_kwh": 3029.9,
+      "dpe_mean_kwh": 3112.2
+    },
+    "CET sur air extrait": {
+      "n": 209,
+      "ratio": 1.107,
+      "engine_mean_kwh": 553.6,
+      "dpe_mean_kwh": 500.2
+    },
+    "Chaudière fioul à condensation": {
+      "n": 190,
+      "ratio": 0.969,
+      "engine_mean_kwh": 2877.9,
+      "dpe_mean_kwh": 2969.5
+    },
+    "Chaudière bois granulés": {
+      "n": 181,
+      "ratio": 0.942,
+      "engine_mean_kwh": 3739.7,
+      "dpe_mean_kwh": 3968.5
+    },
+    "Chaudière gaz basse température": {
+      "n": 180,
+      "ratio": 0.881,
+      "engine_mean_kwh": 1976.0,
+      "dpe_mean_kwh": 2244.0
+    },
+    "Chaudière fioul classique": {
+      "n": 146,
+      "ratio": 0.946,
+      "engine_mean_kwh": 3212.6,
+      "dpe_mean_kwh": 3397.7
+    },
+    "Ballon électrique à accumulation horizontal": {
+      "n": 124,
+      "ratio": 0.994,
+      "engine_mean_kwh": 2387.2,
+      "dpe_mean_kwh": 2402.2
+    },
+    "Chaudière bois bûche": {
+      "n": 46,
+      "ratio": 0.934,
+      "engine_mean_kwh": 4044.0,
+      "dpe_mean_kwh": 4331.4
+    }
+  },
+  "auxiliaries_overall": {
+    "n": 11135,
+    "ratio": 1.001,
+    "engine_mean_kwh": 408.8,
+    "dpe_mean_kwh": 408.3
+  },
+  "auxiliaries_by_heating_generator": {
+    "Chaudière gaz à condensation": {
+      "n": 1730,
+      "ratio": 1.024,
+      "engine_mean_kwh": 519.8,
+      "dpe_mean_kwh": 507.6
+    },
+    "PAC air/eau installée": {
+      "n": 851,
+      "ratio": 1.102,
+      "engine_mean_kwh": 481.2,
+      "dpe_mean_kwh": 436.7
+    },
+    "Chaudière fioul standard": {
+      "n": 849,
+      "ratio": 1.161,
+      "engine_mean_kwh": 584.6,
+      "dpe_mean_kwh": 503.4
+    },
+    "PAC air/air installée à partir de 2015": {
+      "n": 846,
+      "ratio": 0.725,
+      "engine_mean_kwh": 257.5,
+      "dpe_mean_kwh": 355.3
+    },
+    "Poêle à granulés flamme verte installé à partir de 2020": {
+      "n": 778,
+      "ratio": 0.976,
+      "engine_mean_kwh": 259.6,
+      "dpe_mean_kwh": 265.9
+    },
+    "radiateur électrique NFC, NF** et NF***": {
+      "n": 589,
+      "ratio": 0.912,
+      "engine_mean_kwh": 297.6,
+      "dpe_mean_kwh": 326.4
+    },
+    "Poêle à granulés flamme verte installé entre 2012 et 2019": {
+      "n": 566,
+      "ratio": 0.97,
+      "engine_mean_kwh": 276.0,
+      "dpe_mean_kwh": 284.6
+    },
+    "Chaudière bois granulés": {
+      "n": 387,
+      "ratio": 1.098,
+      "engine_mean_kwh": 537.9,
+      "dpe_mean_kwh": 489.7
+    },
+    "Chaudière fioul basse température": {
+      "n": 373,
+      "ratio": 1.032,
+      "engine_mean_kwh": 619.8,
+      "dpe_mean_kwh": 600.7
+    },
+    "Chaudière gaz standard": {
+      "n": 350,
+      "ratio": 1.098,
+      "engine_mean_kwh": 531.2,
+      "dpe_mean_kwh": 483.9
+    },
+    "Chaudière fioul classique": {
+      "n": 308,
+      "ratio": 1.208,
+      "engine_mean_kwh": 464.6,
+      "dpe_mean_kwh": 384.6
+    },
+    "Panneau rayonnant électrique NFC, NF** et NF***": {
+      "n": 293,
+      "ratio": 0.882,
+      "engine_mean_kwh": 281.2,
+      "dpe_mean_kwh": 319.0
+    },
+    "Convecteur électrique NFC, NF** et NF***": {
+      "n": 282,
+      "ratio": 0.898,
+      "engine_mean_kwh": 304.0,
+      "dpe_mean_kwh": 338.6
+    },
+    "Chaudière fioul à condensation": {
+      "n": 274,
+      "ratio": 1.028,
+      "engine_mean_kwh": 600.1,
+      "dpe_mean_kwh": 584.0
+    },
+    "Chaudière gaz basse température": {
+      "n": 209,
+      "ratio": 1.009,
+      "engine_mean_kwh": 534.0,
+      "dpe_mean_kwh": 529.1
+    },
+    "Poêle bûche installé installé à partir de 2018 avec label flamme verte": {
+      "n": 198,
+      "ratio": 0.93,
+      "engine_mean_kwh": 243.8,
+      "dpe_mean_kwh": 262.0
+    },
+    "Poêle à granulés installée avant 2012 ou sans label flamme verte": {
+      "n": 188,
+      "ratio": 0.941,
+      "engine_mean_kwh": 284.9,
+      "dpe_mean_kwh": 302.6
+    },
+    "Chaudière bois bûche": {
+      "n": 182,
+      "ratio": 1.088,
+      "engine_mean_kwh": 479.3,
+      "dpe_mean_kwh": 440.4
+    },
+    "Poêle bûche installé installé de 2007 à 2017 avec label flamme verte": {
+      "n": 178,
+      "ratio": 0.919,
+      "engine_mean_kwh": 273.4,
+      "dpe_mean_kwh": 297.3
+    },
+    "PAC air/air installée entre 2008 et 2014": {
+      "n": 172,
+      "ratio": 0.85,
+      "engine_mean_kwh": 342.8,
+      "dpe_mean_kwh": 403.1
+    },
+    "PAC air/eau installée entre 2008 et 2014": {
+      "n": 130,
+      "ratio": 1.11,
+      "engine_mean_kwh": 559.0,
+      "dpe_mean_kwh": 503.7
+    },
+    "Poêle bûche installé à partir de 2005 sans label flamme verte": {
+      "n": 115,
+      "ratio": 0.909,
+      "engine_mean_kwh": 220.1,
+      "dpe_mean_kwh": 242.3
+    },
+    "PAC air/air installée": {
+      "n": 102,
+      "ratio": 0.756,
+      "engine_mean_kwh": 355.2,
+      "dpe_mean_kwh": 469.6
+    },
+    "Radiateur électrique à accumulation": {
+      "n": 97,
+      "ratio": 0.938,
+      "engine_mean_kwh": 271.8,
+      "dpe_mean_kwh": 289.9
+    },
+    "Autres émetteurs à effet joule": {
+      "n": 90,
+      "ratio": 0.884,
+      "engine_mean_kwh": 251.1,
+      "dpe_mean_kwh": 284.1
+    },
+    "Plancher ou plafond rayonnant électrique avec régulation terminale": {
+      "n": 88,
+      "ratio": 0.935,
+      "engine_mean_kwh": 397.2,
+      "dpe_mean_kwh": 425.0
+    },
+    "insert installé entre 1990 et 2004": {
+      "n": 83,
+      "ratio": 0.898,
+      "engine_mean_kwh": 259.1,
+      "dpe_mean_kwh": 288.5
+    },
+    "insert installé": {
+      "n": 62,
+      "ratio": 0.995,
+      "engine_mean_kwh": 135.6,
+      "dpe_mean_kwh": 136.3
+    },
+    "Poêle bûche installé entre 1990 et 2004": {
+      "n": 61,
+      "ratio": 0.909,
+      "engine_mean_kwh": 198.9,
+      "dpe_mean_kwh": 218.9
+    },
+    "PAC air/eau installée entre 2015 et 2016": {
+      "n": 61,
+      "ratio": 1.078,
+      "engine_mean_kwh": 416.0,
+      "dpe_mean_kwh": 386.0
+    },
+    "insert installé installé à partir de 2018 avec label flamme verte": {
+      "n": 55,
+      "ratio": 0.889,
+      "engine_mean_kwh": 241.3,
+      "dpe_mean_kwh": 271.5
+    },
+    "PAC géothermique installée": {
+      "n": 55,
+      "ratio": 1.14,
+      "engine_mean_kwh": 699.2,
+      "dpe_mean_kwh": 613.4
+    },
+    "insert installé installé de 2007 à 2017 avec label flamme verte": {
+      "n": 43,
+      "ratio": 0.922,
+      "engine_mean_kwh": 265.9,
+      "dpe_mean_kwh": 288.2
+    },
+    "Poêle bûche installé": {
+      "n": 38,
+      "ratio": 1.005,
+      "engine_mean_kwh": 84.1,
+      "dpe_mean_kwh": 83.8
+    },
+    "insert installé à partir de 2005 sans label flamme verte": {
+      "n": 38,
+      "ratio": 0.937,
+      "engine_mean_kwh": 284.7,
+      "dpe_mean_kwh": 303.8
+    },
+    "Chaudière gaz classique": {
+      "n": 33,
+      "ratio": 1.065,
+      "engine_mean_kwh": 486.7,
+      "dpe_mean_kwh": 456.8
+    }
+  },
+  "auxiliaries_by_ventilation": {
+    "Ventilation par ouverture des fenêtres": {
+      "n": 2263,
+      "ratio": 1.127,
+      "engine_mean_kwh": 200.5,
+      "dpe_mean_kwh": 178.0
+    },
+    "VMC SF Auto réglable de 2001 à 2012": {
+      "n": 1420,
+      "ratio": 1.024,
+      "engine_mean_kwh": 724.7,
+      "dpe_mean_kwh": 708.0
+    },
+    "VMC SF Auto réglable après 2012": {
+      "n": 1410,
+      "ratio": 1.001,
+      "engine_mean_kwh": 422.0,
+      "dpe_mean_kwh": 421.7
+    },
+    "VMC SF Hygro B après 2012": {
+      "n": 1307,
+      "ratio": 0.953,
+      "engine_mean_kwh": 239.4,
+      "dpe_mean_kwh": 251.2
+    },
+    "VMC SF Auto réglable de 1982 à 2000": {
+      "n": 999,
+      "ratio": 1.036,
+      "engine_mean_kwh": 728.7,
+      "dpe_mean_kwh": 703.5
+    },
+    "VMC SF Hygro A après 2012": {
+      "n": 604,
+      "ratio": 0.943,
+      "engine_mean_kwh": 241.1,
+      "dpe_mean_kwh": 255.8
+    },
+    "Ventilation par entrées d'air hautes et basses": {
+      "n": 542,
+      "ratio": 1.174,
+      "engine_mean_kwh": 261.1,
+      "dpe_mean_kwh": 222.5
+    },
+    "Ventilation naturelle par conduit": {
+      "n": 479,
+      "ratio": 1.1,
+      "engine_mean_kwh": 215.9,
+      "dpe_mean_kwh": 196.2
+    },
+    "None": {
+      "n": 416,
+      "ratio": 0.358,
+      "engine_mean_kwh": 153.3,
+      "dpe_mean_kwh": 428.0
+    },
+    "VMC SF Hygro B de 2001 à 2012": {
+      "n": 372,
+      "ratio": 0.993,
+      "engine_mean_kwh": 529.9,
+      "dpe_mean_kwh": 533.4
+    },
+    "VMC SF Auto réglable avant 1982": {
+      "n": 317,
+      "ratio": 1.04,
+      "engine_mean_kwh": 737.3,
+      "dpe_mean_kwh": 709.0
+    },
+    "VMC SF Hygro A de 2001 à 2012": {
+      "n": 310,
+      "ratio": 1.021,
+      "engine_mean_kwh": 547.7,
+      "dpe_mean_kwh": 536.4
+    },
+    "VMC DF individuelle avec échangeur à partir de 2013": {
+      "n": 158,
+      "ratio": 0.98,
+      "engine_mean_kwh": 389.0,
+      "dpe_mean_kwh": 397.0
+    },
+    "Ventilation mécanique sur conduit existant avant 2013": {
+      "n": 137,
+      "ratio": 1.03,
+      "engine_mean_kwh": 722.2,
+      "dpe_mean_kwh": 701.3
+    },
+    "VMC SF Hygro A avant 2001": {
+      "n": 91,
+      "ratio": 1.018,
+      "engine_mean_kwh": 551.9,
+      "dpe_mean_kwh": 541.9
+    },
+    "VMC DF individuelle avec échangeur avant 2013": {
+      "n": 82,
+      "ratio": 1.01,
+      "engine_mean_kwh": 815.6,
+      "dpe_mean_kwh": 807.2
+    },
+    "Ventilation mécanique sur conduit existant à partir de 2013": {
+      "n": 54,
+      "ratio": 0.957,
+      "engine_mean_kwh": 427.1,
+      "dpe_mean_kwh": 446.3
+    },
+    "VMC SF Hygro B avant  2001": {
+      "n": 36,
+      "ratio": 1.022,
+      "engine_mean_kwh": 544.5,
+      "dpe_mean_kwh": 533.0
+    },
+    "VMC Basse pression Hygro B": {
+      "n": 31,
+      "ratio": 1.41,
+      "engine_mean_kwh": 353.2,
+      "dpe_mean_kwh": 250.5
+    }
+  }
+}

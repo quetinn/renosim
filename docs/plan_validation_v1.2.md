@@ -98,6 +98,44 @@ surface de baies, pondération des chaudières) restent figées.
    tirages, graine 2026). Aucun retour en arrière.
 5. Note de validation v5, chiffres de l'app et du README, nouvelle version du moteur.
 
-## 7. Résultats (à compléter avant la mesure finale)
+## 7. Résultats sur la calibration (consignés avant la mesure finale, 18/12/2026)
 
-*Vide à la rédaction du plan.*
+### 7.1 Calage Q1 à Q4 (`validation/calibrate_v12.py`, `validation/report/calibration_v1.2_grid.json`)
+
+| # | Grandeur de calage | Grille (rapport moteur / DPE) | Retenu |
+|---|---|---|---|
+| Q1 | Déperditions baies + portes, 5 666 logements à protections | sans fermeture 1,038 ; 0,08 → 0,941 ; 0,15 → 0,887 ; 0,19 → 0,868 ; 0,25 → 0,821 | **0,08** |
+| Q2 | ECS des ballons verticaux de catégorie inconnue (1 081) | 100 l 0,890 ; 150 l 0,908 ; 200 l 0,996 ; 250 l 1,064 ; 300 l 1,147 | **200 l** (inchangé) |
+| Q3 | ECS des chaudières gaz (1 979) | sans ballon 0,909 ; 75 l 1,299 ; 100 l 1,366 | **sans ballon** |
+| Q4 | ECS des chaudières fioul et bois (1 271) | sans ballon 0,741 ; 75 l 0,982 ; 100 l 1,023 | **75 l** |
+
+Observation sur Q1 : sans fermeture, les logements à protections sont surestimés (×1,038) et les
+autres sous-estimés (×0,966). L'écart va dans le sens attendu : le DPE applique bien Ujn aux baies
+protégées. Mais la surface de baies calée en v1.1 sur l'ensemble des logements (avec Uw) a déjà
+absorbé une partie de l'effet. La plus petite colonne de la table est donc retenue ; il faudrait
+recaler la surface de baies pour aller plus loin. Ce n'est pas fait, car le plan la fige (§4).
+
+### 7.2 Effet sur la calibration v3 (11 135 logements)
+
+| | v1.1 (`results_v8_calib_v3_final.json`) | v1.2 (`results_v9_calib_v3_v12.json`) |
+|---|---:|---:|
+| Biais Cep (kWhep/m²) | +5,9 | +2,8 |
+| MAE (kWhep/m²) | 36,8 | 35,7 |
+| MAPE | 22,5 % | 21,0 % |
+| Accord exact d'étiquette | 54,8 % | 56,8 % |
+| Accord à ±1 classe | 95,2 % | 95,5 % |
+
+Rapports moteur / DPE (`diagnosis_dhw_aux_calib_v3_v12.json`), avant → après :
+- ECS par PAC double service : 3,39 → 1,11.
+- ECS des ballons de catégorie C : 1,11 → 0,98 ; ballons horizontaux : 0,86 → 0,99.
+- ECS des chaudières fioul : 0,80-0,89 → 0,95-1,00 ; chaudières bois : 0,70-0,76 → 0,93-0,94.
+- ECS des chaudières gaz : 1,03-1,09 → 0,88-0,92.
+- Auxiliaires de la ventilation mécanique sur conduit existant : 0,21-0,27 → 0,96-1,03 ; VMC double
+  flux à partir de 2013 : 1,44 → 0,98.
+- ECS au total : 1,018 → 0,959 ; auxiliaires au total : 0,989 → 1,001.
+
+Écarts qui restent :
+- Ventilation sans libellé : ×0,36, sur 416 logements, non traitée faute d'information.
+- Chaudières gaz : ×0,9 ; la formule officielle est appliquée sans réglage.
+- R1 et R2 (§5) : non traités dans cette itération, reportés en v1.3. Ils n'entrent pas dans la
+  mesure finale.

@@ -1,0 +1,127 @@
+{
+  "sample": "data/dpe_calib_v3.jsonl",
+  "rows": 11135,
+  "Q1_closure_delta_r": {
+    "n_protected": 5666,
+    "unprotected_ratio": 0.966,
+    "n_unprotected": 5467,
+    "grid": [
+      {
+        "value": 0.0,
+        "ratio": 1.0376,
+        "note": "v1.1 (Uw)"
+      },
+      {
+        "value": 0.08,
+        "ratio": 0.9412
+      },
+      {
+        "value": 0.15,
+        "ratio": 0.8871
+      },
+      {
+        "value": 0.19,
+        "ratio": 0.8679
+      },
+      {
+        "value": 0.25,
+        "ratio": 0.8213
+      }
+    ],
+    "chosen": 0.08
+  },
+  "Q2_electric_tank_volume_l": {
+    "n": 1090,
+    "grid": [
+      {
+        "value": 100.0,
+        "ratio": 0.8895
+      },
+      {
+        "value": 150.0,
+        "ratio": 0.9084
+      },
+      {
+        "value": 200.0,
+        "ratio": 0.9955
+      },
+      {
+        "value": 250.0,
+        "ratio": 1.0636
+      },
+      {
+        "value": 300.0,
+        "ratio": 1.1469
+      }
+    ],
+    "chosen": 200.0
+  },
+  "Q3_gas_boiler_tank_volume_l": {
+    "n": 1979,
+    "grid": [
+      {
+        "value": null,
+        "ratio": 0.9093
+      },
+      {
+        "value": 75.0,
+        "ratio": 1.2994
+      },
+      {
+        "value": 100.0,
+        "ratio": 1.3663
+      },
+      {
+        "value": 125.0,
+        "ratio": 1.426
+      },
+      {
+        "value": 150.0,
+        "ratio": 1.4804
+      },
+      {
+        "value": 175.0,
+        "ratio": 1.531
+      },
+      {
+        "value": 200.0,
+        "ratio": 1.5784
+      }
+    ],
+    "chosen": null
+  },
+  "Q4_oil_wood_boiler_tank_volume_l": {
+    "n": 1271,
+    "grid": [
+      {
+        "value": null,
+        "ratio": 0.7412
+      },
+      {
+        "value": 75.0,
+        "ratio": 0.9821
+      },
+      {
+        "value": 100.0,
+        "ratio": 1.0234
+      },
+      {
+        "value": 125.0,
+        "ratio": 1.0603
+      },
+      {
+        "value": 150.0,
+        "ratio": 1.094
+      },
+      {
+        "value": 175.0,
+        "ratio": 1.1252
+      },
+      {
+        "value": 200.0,
+        "ratio": 1.1544
+      }
+    ],
+    "chosen": 75.0
+  }
+}

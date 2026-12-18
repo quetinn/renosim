@@ -20,6 +20,7 @@ from renosim.models import (
     InsulationLayout,
     ThermalBridgeInputs,
     VentilationType,
+    Window,
 )
 from renosim.tables_io import load_table
 
@@ -137,6 +138,42 @@ def ground_floor_b(
     else:
         ue = _interpolate_ue(upb_w_per_m2k, tables["ground_contact_ue"])
     return min(1.0, max(0.15, ue / upb_w_per_m2k))
+
+
+#: Closure delta R when the closure type is unknown (plan v1.2, Q1), m2.K/W.
+DEFAULT_CLOSURE_DELTA_R = float(
+    load_table("conventions")["calibrated"]["closure_delta_r_m2k_per_w"]["value"]
+)
+
+
+def ujn_w_per_m2k(uw_w_per_m2k: float, delta_r_m2k_per_w: float) -> float:
+    """U of a window with its closures shut at night, Ujn (3CL §3.3.3, W/(m2.K)).
+
+    Read in the official Ujn(Uw, delta_R) table: linear interpolation between
+    Uw rows, linear extrapolation from the two nearest rows outside the table
+    (as the text allows); delta_R must be one of the four tabulated columns.
+    """
+    table = load_table("u_values_default")["ujn"]
+    columns = [float(c) for c in table["delta_r_m2k_per_w"]]
+    matches = [i for i, c in enumerate(columns) if abs(c - delta_r_m2k_per_w) < 1e-9]
+    if not matches:
+        raise ValueError(f"delta_r {delta_r_m2k_per_w} is not a column of the Ujn table {columns}")
+    col = matches[0]
+    uws = [float(u) for u in table["uw_w_per_m2k"]]
+    ujns = [float(row[col]) for row in table["ujn_w_per_m2k"]]
+    # Segment: the two rows around Uw, or the two nearest rows at either end.
+    i = 0
+    while i < len(uws) - 2 and uw_w_per_m2k > uws[i + 1]:
+        i += 1
+    u1, u2, j1, j2 = uws[i], uws[i + 1], ujns[i], ujns[i + 1]
+    return j1 + (j2 - j1) * (uw_w_per_m2k - u1) / (u2 - u1)
+
+
+def window_u_w_per_m2k(window: Window) -> float:
+    """Ubaie of a window: Ujn with closures, Uw otherwise (3CL §3.3, p.23)."""
+    if window.closure_delta_r_m2k_per_w > 0:
+        return ujn_w_per_m2k(window.u_value_w_per_m2k, window.closure_delta_r_m2k_per_w)
+    return window.u_value_w_per_m2k
 
 
 _EARLY_PERIODS = (ConstructionPeriod.BEFORE_1948, ConstructionPeriod.Y1948_1974)
@@ -432,7 +469,7 @@ def envelope_heat_loss(building: Building) -> EnvelopeLosses:
         * building.floor.unheated_space_reduction_coefficient
     )
     windows = sum(
-        w.u_value_w_per_m2k * w.area_m2 * w.unheated_space_reduction_coefficient
+        window_u_w_per_m2k(w) * w.area_m2 * w.unheated_space_reduction_coefficient
         for w in building.windows
     )
     surface = walls + roof + floor + windows

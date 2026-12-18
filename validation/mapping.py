@@ -60,6 +60,19 @@ M-14 (2026-11-27, recalibration v1.1, step A) Houses: the U of the walls, top
      validation/report/quality_label_factors_v3.json). Fitted on input losses,
      never on consumption; cells under 30 rows keep a factor of 1. Set
      ``QUALITY_LABEL_FACTORS = {}`` to disable (used by the fitting script).
+M-15 (2026-12-18, v1.2) DHW and ventilation labels: "PAC double service"
+     -> DHW produced by the heating heat pump (3CL §14.2 COP, plan v1.2 C2);
+     electric tanks keep their category ("Catégorie B/C", "horizontal") and
+     "chauffe-eau électrique instantané" has no storage losses (C3); "accu-
+     mulateur gaz" and LPG water heaters -> gas water heater (§14.1.3 not
+     modelled, 22 rows of the calibration sample); "ventilation mécanique sur
+     conduit existant" -> exhaust-only self-regulating VMC of its period
+     (was natural ventilation in v1.1, fan power 0).
+M-16 (2026-12-18, v1.2) Closures for Ujn (3CL §3.3.3, plan v1.2 C1): the
+     summer flag ``protection_solaire_exterieure`` = 1 ("all S/E/W bays
+     protected") is read as closures on all windows with the default delta R
+     (closure type unknown: tables/conventions.json calibrated
+     ``closure_delta_r_m2k_per_w``); 0 or missing -> no closure (Uw).
 M-6  (calibration iteration 3) A missing insulation-quality field means missing
      DATA, not an uninsulated wall: mapped to "moyenne". Fully uninsulated
      pre-1975 walls use U = 2.0 (mid-range of the official Umur0 table for
@@ -109,7 +122,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from renosim.envelope import default_insulation_layout
+from renosim.envelope import DEFAULT_CLOSURE_DELTA_R, default_insulation_layout
 from renosim.models import (
     AltitudeClass,
     Building,
@@ -400,23 +413,45 @@ def _dhw_system(row: dict[str, object], heating: HeatingSystem) -> DHWSystem:
     energy = str(row.get("type_energie_principale_ecs") or "")
     if "thermodynamique" in label or "cet" in label.split():
         return DHWSystem(DHWGeneratorType.HEAT_PUMP_WATER_HEATER, EnergyCarrier.ELECTRICITY)
+    if "pac double service" in label:
+        # M-15: the heating heat pump also produces the DHW (3CL §14.2 COP).
+        return DHWSystem(DHWGeneratorType.COUPLED_TO_HEATING_SYSTEM, EnergyCarrier.ELECTRICITY)
     if "ballon électrique" in label or (energy == "Électricité" and "chaudière" not in label):
-        return DHWSystem(DHWGeneratorType.ELECTRIC_STORAGE, EnergyCarrier.ELECTRICITY)
-    if "chauffe-eau gaz" in label:
+        return DHWSystem(
+            DHWGeneratorType.ELECTRIC_STORAGE,
+            EnergyCarrier.ELECTRICITY,
+            electric_tank=_electric_tank(label),
+        )
+    if "chauffe-eau gaz" in label or "chauffe-eau gpl" in label or "accumulateur gaz" in label:
         return DHWSystem(DHWGeneratorType.GAS_STORAGE_OR_INSTANT, EnergyCarrier.NATURAL_GAS)
     return DHWSystem(DHWGeneratorType.COUPLED_TO_HEATING_SYSTEM, heating.energy_carrier)
 
 
+def _electric_tank(label: str) -> str:
+    """M-15: electric tank type for the 3CL §11.6.2 Cr table, from the ADEME label."""
+    if "instantané" in label:
+        return "instantaneous"
+    if "horizontal" in label:
+        return "horizontal"
+    if "catégorie c" in label or "3 étoiles" in label:
+        return "vertical_category_c"
+    if "catégorie b" in label or "2 étoiles" in label:
+        return "vertical_category_b"
+    return "vertical_unknown"
+
+
 def _ventilation(row: dict[str, object]) -> VentilationSystem:
     label = str(row.get("type_ventilation") or "").lower()
-    recent = "après 2012" in label
+    recent = "après 2012" in label or "à partir de 2013" in label
     if "hygro b" in label:
         vtype = VentilationType.EXHAUST_ONLY_HYGRO_B
     elif "hygro a" in label:
         vtype = VentilationType.EXHAUST_ONLY_HYGRO_A
     elif "double flux" in label or "vmc df" in label:
         vtype = VentilationType.BALANCED_HEAT_RECOVERY
-    elif "vmc" in label:
+    elif "vmc" in label or "mécanique sur conduit existant" in label:
+        # M-15: a mechanical extractor on an existing duct is an exhaust-only
+        # self-regulating system for the airflows and fan power (3CL §4-§5).
         vtype = VentilationType.EXHAUST_ONLY_MANUAL
     else:
         vtype = VentilationType.NATURAL
@@ -647,6 +682,10 @@ def map_row(row: dict[str, object]) -> MappingResult:
                 area_m2=window_area,
                 u_value_w_per_m2k=float(win["u_w_per_m2k"]),
                 solar_factor=float(win["solar_factor"]),
+                # M-16: protected bays -> closures, Ujn with the default delta R.
+                closure_delta_r_m2k_per_w=(
+                    DEFAULT_CLOSURE_DELTA_R if protections is SolarProtectionLevel.FULL else 0.0
+                ),
             ),
         ),
         heating_system=heating,
