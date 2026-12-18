@@ -42,21 +42,21 @@ en bouquets : coût des travaux en fourchette, économies annuelles, temps de re
 
 Le moteur, en mode conventionnel, est confronté aux diagnostics officiels de maisons
 individuelles (jeu « DPE Logements existants depuis juillet 2021 », Licence Ouverte). La
-référence est la **version de méthode en vigueur** (DPE v2.6). Résultats de la v1.1 (note de
-validation v4, 27/11/2026), mesurés **une seule fois** sur un échantillon de test tiré au hasard,
-jamais utilisé pour régler le moteur :
+référence est la **version de méthode en vigueur** (DPE v2.6). Résultats de la v1.2 (plan de
+validation v1.2, 18/12/2026), mesurés **une seule fois** sur deux échantillons de test tirés au
+hasard, jamais utilisés pour régler le moteur :
 
-| Test v2 : 8 046 maisons, DPE v2.6 | v1.0 | **v1.1** | Critère |
-|---|---:|---:|---:|
-| Accord à ±1 classe | 93,2 % | **95,0 %** [94,5 ; 95,5] | 90 % ✔ |
-| ±1 classe, repondéré selon le parc | 86,4 % | **89,4 %** [87,5 ; 91,2] | 90 % (de peu) |
-| Accord exact | 55,5 % | 54,7 % | 60 % ✘ |
-| Biais moyen Cep (kWhep/m²/an) | +3,2 | +7,4 | — |
-| Avant 1948, ±1 classe | 76,2 % | 83,5 % | — |
+| Maisons, DPE v2.6 | v1.1 (test v2) | **v1.2 (test v2)** | **v1.2 (test v3, 10 190)** | Critère |
+|---|---:|---:|---:|---:|
+| Accord à ±1 classe | 95,0 % | **95,4 %** | **95,4 %** [94,9 ; 95,8] | 90 % ✔ |
+| ±1 classe, repondéré selon le parc | 89,4 % | **90,1 %** | **89,8 %** [88,2 ; 91,2] | 90 % (à la limite) |
+| Accord exact | 54,7 % | 56,6 % | 57,0 % [56,0 ; 57,9] | 60 % ✘ |
+| Biais moyen Cep (kWhep/m²/an) | +7,4 | +4,1 | +4,2 | — |
+| Avant 1948, ±1 classe | 83,5 % | 84,1 % | 85,1 % | — |
 
 *Intervalles de confiance à 95 % par bootstrap (1 000 tirages). Calibration sur un autre
 échantillon aléatoire de 11 192 maisons, selon un protocole écrit avant le réglage
-([plan](docs/recalibration_v1.1.md)).*
+([plan v1.1](docs/recalibration_v1.1.md), [plan v1.2](docs/plan_validation_v1.2.md)).*
 
 **Lecture.** Le critère à ±1 classe est atteint sur données indépendantes, et presque atteint une
 fois repondéré selon le parc réel. Les progrès de la v1.1 portent sur le bâti ancien et le

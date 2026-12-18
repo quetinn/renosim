@@ -139,3 +139,50 @@ Rapports moteur / DPE (`diagnosis_dhw_aux_calib_v3_v12.json`), avant → après 
 - Chaudières gaz : ×0,9 ; la formule officielle est appliquée sans réglage.
 - R1 et R2 (§5) : non traités dans cette itération, reportés en v1.3. Ils n'entrent pas dans la
   mesure finale.
+
+## 8. Mesure finale (18/12/2026, une seule fois, moteur 0.10.0)
+
+Échantillons :
+- Test v2 : 8 046 maisons évaluées, déjà mesurées avec la v1.1, ce qui permet une comparaison
+  appariée.
+- Test v3 : tiré ce jour, 10 190 maisons évaluées (10 238 tirées), toutes en DPE v2.6, aucun
+  recouvrement avec les autres échantillons.
+
+Commande du tirage :
+
+```bash
+python validation/download_dpe.py --random --method-version 2.6 --per-stratum 30 --fetch-size 250 \
+    --out data/dpe_test_v3.jsonl --exclude data/dpe_sample.jsonl data/dpe_sample_v2.jsonl \
+    data/dpe_test_v1.jsonl data/dpe_test_v1_v26.jsonl data/dpe_test_v2.jsonl data/dpe_calib_v3.jsonl \
+    data/dpe_apartments.jsonl
+python validation/enrich_sample.py data/dpe_test_v3.jsonl
+```
+
+**Écart à la commande du §1 :** `--fetch-size 250`.
+- L'ordre `sort=_rand` de l'API est pseudo-aléatoire mais fixe. Les 60 premières lignes de chaque
+  strate étaient donc presque toutes déjà dans la calibration ou dans les tests précédents : le
+  premier tirage n'a gardé que 761 lignes, et il a été jeté.
+- Ce paramètre ne touche que la profondeur de lecture dans cet ordre, pas le moteur.
+
+Intervalles bootstrap à 95 % (1 000 tirages, graine 2026) :
+
+| | Test v2, v1.1 | **Test v2, v1.2** | **Test v3, v1.2** | Critère |
+|---|---:|---:|---:|---:|
+| Accord exact | 54,7 % | **56,6 %** [55,4 ; 57,6] | **57,0 %** [56,0 ; 57,9] | 60 % ✘ |
+| Accord à ±1 classe | 95,0 % | **95,4 %** [95,0 ; 95,9] | **95,4 %** [94,9 ; 95,8] | 90 % ✔ |
+| ±1 classe, repondéré selon le parc | 89,4 % | **90,1 %** [88,3 ; 91,7] | **89,8 %** [88,2 ; 91,2] | 90 % (à la limite) |
+| Exact, repondéré | 46,5 % | 48,0 % | 50,2 % | — |
+| Biais Cep (kWhep/m²) | +7,4 | +4,1 | +4,2 | — |
+| MAE (kWhep/m²) | 38,2 | 37,1 | 37,1 | — |
+| Avant 1948, ±1 classe | 83,5 % | 84,1 % | 85,1 % | — |
+
+Fichiers : `results_v9_final_test_v2.json`, `results_v9_final_test_v3.json`.
+
+**Lecture.**
+- La v1.2 gagne environ 2 points d'accord exact et réduit de moitié le biais, sur les deux tests.
+- Les chiffres du test v3 (jamais vu) sont ceux de la calibration : le calage n'a pas
+  sur-appris.
+- Le critère de 60 % d'accord exact n'est toujours pas atteint.
+- Repondéré selon le parc, l'accord à ±1 classe se situe autour de 90 %, et l'intervalle contient
+  le seuil.
+

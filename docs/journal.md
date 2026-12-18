@@ -874,3 +874,37 @@ R ≥ 3,2 ; plancher 6 cm : alerte R ≥ 3), rien pour un appartement.
 **Prochaines étapes (v1.2, partie 2, avec validation) :** écrire le plan de validation v1.2 avant
 tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; vérifier l'annexe
 8.2 face à M-14 et le coefficient solaire d'été (D-20) ; une seule mesure finale.
+
+## 2026-12-18 (suite) — v1.2, partie 2 : conformité du moteur et mesure finale
+
+**Fait (branche `feat/v1.2-engine`, sur `feat/v1.2-app-additions`) :**
+- **Plan de validation v1.2** (`docs/plan_validation_v1.2.md`), committé avant tout changement du
+  moteur.
+  - Diagnostic de l'ECS et des auxiliaires sur la calibration v3 (`validation/diagnose_dhw_aux.py`).
+  - Bug majeur trouvé : l'ECS par PAC double service était surestimée d'un facteur 3,4.
+- **Conformité 3CL** (tests calculés à la main dans `tests/test_v12_conformity.py`) :
+  - Ujn avec la table officielle, transcription vérifiée ligne à ligne contre le texte (59 lignes).
+  - COP des PAC double service.
+  - Ballons électriques : Cr, catégorie, ballon horizontal, chauffe-eau instantané.
+  - Production mixte par chaudière (§14.1.2), avec pertes à l'arrêt et veilleuses.
+  - Mapping M-15 et M-16 ; écart D-28.
+- **Calage Q1 à Q4** sur la calibration seulement (`validation/calibrate_v12.py`) :
+  - ΔR des volets : 0,08.
+  - Ballon électrique : 200 l.
+  - Chaudières gaz : sans ballon ; chaudières fioul et bois : 75 l.
+- **Mesure finale unique** sur le test v2 et sur un nouveau test v3 (10 190 maisons) :
+  - Accord exact : 57,0 % ; à ±1 classe : 95,4 % ; ±1 classe repondéré : 89,8 % ; biais +4,2.
+  - Le test v3 donne les mêmes chiffres que la calibration : le calage n'a pas sur-appris.
+- `download_dpe.py --fetch-size` : l'ordre `_rand` de l'API est fixe, il faut lire plus loin dans
+  chaque strate pour un nouveau tirage.
+- App :
+  - Les protections déclarées valent fermetures pour Ujn (toutes les fenêtres, ou la moitié si la
+    réponse est « sur une partie »).
+  - Moteur 0.10.0, wheel reconstruit ; tsc et build OK.
+- Tests : 291 verts, couverture 96 %, ruff et mypy OK.
+
+**Prochaines étapes :**
+- Note de validation v5.
+- R1 (annexe 8.2 face à M-14) et R2 (C1 d'été) : reportés en v1.3.
+- Fusion des PR v1.2 à la demande de l'auteur.
+
