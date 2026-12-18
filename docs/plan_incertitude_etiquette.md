@@ -51,4 +51,18 @@ Si un critère n'est pas tenu, on le publie tel quel, sans recaler sur le test.
 
 ## 5. Résultats
 
-*À compléter après le calage, puis après la mesure sur le test v3.*
+### 5.1 Calage sur la calibration v3 (consigné avant la mesure sur le test)
+
+La table `tables/label_uncertainty.json` couvre 11 135 maisons, réparties en 25 groupes
+(20 époque × énergie, plus 5 par époque seule). Tous les groupes époque × énergie dépassent
+100 maisons ; le plus petit, depuis 2006 × fioul, en compte 151.
+
+- **Écart typique.** L'intervalle à 80 % de r va d'environ 0,7 à 1,35 : le DPE officiel se
+  situe le plus souvent entre −30 % et +35 % du moteur.
+- **Groupe le plus décalé.** Avant 1948 × électricité : r médian 0,81, intervalle de 0,56 à
+  1,15. Le moteur y surestime le Cep d'environ 20 %, ce qui rejoint le biais des logements
+  anciens chauffés à l'électricité vu dans la note.
+- **Groupes les plus resserrés.** 1989-2005 × gaz (0,84 à 1,36) et 1989-2005 × fioul (0,85 à
+  1,40).
+
+*Mesure sur le test v3 : à suivre.*
