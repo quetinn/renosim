@@ -83,14 +83,14 @@ export function MethodPanel({ open, onClose }: { open: boolean; onClose: () => v
               <section className="space-y-2">
                 <h3 className="text-base font-semibold text-ink">La validation</h3>
                 <p>
-                  Le moteur a été confronté à <strong>8 046 DPE officiels</strong> récents de maisons
-                  individuelles (méthode en vigueur), tirés au hasard dans la base ouverte de
-                  l'ADEME et jamais utilisés pour le régler : <strong>95 % des étiquettes prédites à
-                  ±1 classe</strong> du diagnostic officiel, 55 % exactement ; 89 % à ±1 classe une
-                  fois repondéré selon le parc réel. La fiabilité est meilleure pour le gaz, le bois
-                  et les maisons construites entre 1975 et 2012 (95 à 99 %), plus faible pour le bâti
-                  d'avant 1948 (84 %) et le chauffage électrique (92 %), où le moteur tend à
-                  surestimer la consommation.{" "}
+                  Le moteur a été confronté à <strong>10 190 DPE officiels</strong> récents de
+                  maisons individuelles (méthode en vigueur), tirés au hasard dans la base ouverte
+                  de l'ADEME et jamais utilisés pour le régler : <strong>95 % des étiquettes
+                  prédites à ±1 classe</strong> du diagnostic officiel, 57 % exactement ; 90 % à ±1
+                  classe une fois repondéré selon le parc réel. La fiabilité est meilleure pour le
+                  gaz, le bois et les maisons construites après 1975 (95 à 99 %), plus faible pour
+                  le bâti d'avant 1948 (85 %) et le chauffage électrique (92 %), où le moteur tend
+                  à surestimer la consommation.{" "}
                   <a
                     href={VALIDATION_NOTE_URL}
                     target="_blank"
@@ -100,6 +100,33 @@ export function MethodPanel({ open, onClose }: { open: boolean; onClose: () => v
                     Lire la note de validation
                   </a>{" "}
                   (méthode, figures, intervalles de confiance, limites).
+                </p>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-base font-semibold text-ink">
+                  Les probabilités d'étiquette
+                </h3>
+                <p>
+                  Deux diagnostics d'une même maison ne tombent pas toujours sur la même classe.
+                  Sous votre étiquette, RénoSim indique la <strong>probabilité de chaque
+                  classe</strong> chez un diagnostiqueur. Elle vient de l'écart mesuré entre le
+                  moteur et les DPE officiels, par époque de construction et énergie de chauffage,
+                  puis vérifiée sur d'autres maisons : quand l'outil annonce 60 %, l'étiquette
+                  est juste dans environ 58 % des cas. Pour les appartements, ce sont les écarts
+                  mesurés sur les maisons qui servent.
+                </p>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-base font-semibold text-ink">Le carbone gris des travaux</h3>
+                <p>
+                  Fabriquer, transporter, poser puis éliminer isolants et équipements émet aussi
+                  du CO₂. RénoSim l'estime avec les <strong>données par défaut de l'État</strong>{" "}
+                  de la base INIES, sans compter l'énergie consommée pendant l'usage, déjà prise
+                  en compte par le moteur. Ces valeurs incluent un coefficient de sécurité : ce
+                  sont des majorants. Le <strong>retour carbone</strong> est le nombre d'années
+                  d'émissions évitées nécessaires pour les compenser.
                 </p>
               </section>
 

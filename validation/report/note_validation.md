@@ -37,6 +37,14 @@ La v1.2 suit le même protocole que la v1.1 :
 *Intervalles bootstrap à 95 % (1 000 tirages, graine 2026). Sources :
 `results_v8_final_test_v2.json`, `results_v9_final_test_v2.json`, `results_v9_final_test_v3.json`.*
 
+![Matrice de confusion des étiquettes, test v3, moteur v1.2 (lignes : étiquette du DPE officiel,
+normalisées ; pointillés : bande à ±1 classe). Source :
+`results_v9_final_test_v3.json`.](figures/confusion_test_v3_v1.2.svg)
+
+![Accord exact par époque de construction et par énergie de chauffage, moteurs v1.1 et v1.2 sur
+les mêmes logements du test v2. Sources : `results_v8_final_test_v2.json` et
+`results_v9_final_test_v2.json`.](figures/exact_by_stratum_test_v2_v1.2.svg)
+
 **Ce qui progresse.**
 - Le chauffage électrique : accord exact 46,5 → 51,1 % sur le test v2, 52,1 % sur le test v3.
   C'est l'effet direct de la correction de l'eau chaude produite par les PAC double service.
@@ -232,10 +240,13 @@ Toutes les itérations jusqu'à v4 ont été mesurées sur l'échantillon de cal
 | v7 | Moteur v1.1 avant réglage, calibration v3 (DPE v2.6) | +12,3 | — | 53,2 % | 93,2 % |
 | v8 | Étapes A et B de la recalibration, calibration v3 | +5,9 | — | 54,8 % | 95,2 % |
 | **v1.1** | **Mesure finale unique, test v2 (DPE v2.6)** | **+7,4** | **38,2** | **54,7 %** | **95,0 %** |
+| v9 | Conformité v1.2 et calage Q1-Q4, calibration v3 | +2,8 | 35,7 | 56,8 % | 95,5 % |
+| **v1.2** | **Mesure finale unique, nouveau test v3 (DPE v2.6)** | **+4,2** | **37,1** | **57,0 %** | **95,4 %** |
 
 ![Accord d'étiquette au fil des itérations. Jusqu'à la v4, mesure sur l'échantillon de
-calibration ; v5 et v6 sur l'échantillon test indépendant ; v1.1 sur le test v2, limité aux DPE
-v2.6 (à droite du trait pointillé, non comparable terme à terme avec v5 et v6).](figures/iterations.svg)
+calibration ; v5 et v6 sur l'échantillon test indépendant ; v1.1 sur le test v2 et v1.2 sur le
+test v3, limités aux DPE v2.6 (à droite du trait pointillé, non comparables terme à terme avec v5
+et v6).](figures/iterations.svg)
 
 Les lignes v7, v8 et v1.1 portent sur des échantillons limités à la version de méthode en
 vigueur (v2.6) et ne se comparent pas directement aux lignes précédentes ; le §0 compare les
@@ -665,8 +676,12 @@ L'app affiche maintenant la probabilité de chaque classe chez un diagnostiqueur
 | Couverture de l'intervalle à 80 % du Cep | 75 à 85 % | 79,6 % ✔ |
 | Score logarithmique | meilleur que le modèle naïf | −1,00 contre −1,22 ✔ |
 
-**Diagramme de fiabilité.** Il est publié dans le plan. Les probabilités sont légèrement
-optimistes quand le modèle est très sûr de lui : 90 % annoncés, 85 % observés.
+**Diagramme de fiabilité.** Les probabilités sont légèrement optimistes quand le modèle est très
+sûr de lui : 90 % annoncés, 85 % observés.
+
+![Probabilité annoncée de l'étiquette la plus probable et part de maisons où elle est exacte, par
+tranche de probabilité (test v3). Source :
+`label_uncertainty_check_test_v3.json`.](figures/label_uncertainty_reliability_test_v3.svg)
 
 Fichiers : `tables/label_uncertainty.json`, `label_uncertainty_check_test_v3.json`.
 
@@ -695,4 +710,6 @@ Fichiers : `tables/label_uncertainty.json`, `label_uncertainty_check_test_v3.jso
   - conformité du moteur pour les volets (Ujn) et l'eau chaude sanitaire (§9 bis) ;
   - mesure finale unique sur le test v2 et sur un nouveau test v3 ;
   - test v3 : ±1 classe 95,4 % brut et 89,8 % repondéré, exact 57,0 %, biais +4,2.
-- **v5.1 (18/12/2026)** : probabilités d'étiquette mesurées et vérifiées sur le test v3 (§9 ter).
+- **v5.1 (18/12/2026)** : probabilités d'étiquette mesurées et vérifiées sur le test v3 (§9 ter) ;
+  figures de la v1.2 : matrice de confusion du test v3, accord exact v1.1/v1.2 par strate,
+  diagramme de fiabilité, point v1.2 dans l'historique des itérations.

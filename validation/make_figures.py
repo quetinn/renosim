@@ -165,8 +165,14 @@ def by_stratum(results: dict, name: str) -> None:
     save(fig, name)
 
 
-def by_stratum_compare(new: dict, old: dict, name: str) -> None:
-    """+/-1 class agreement by period and energy, v1.0 vs v1.1 engines on the same test."""
+def by_stratum_compare(
+    new: dict,
+    old: dict,
+    name: str,
+    labels_pair: tuple[str, str] = ("Moteur v1.0", "Moteur v1.1"),
+    metric: str = "within1",
+) -> None:
+    """Label agreement by period and energy, two engines on the same test sample."""
     fig, (ax1, ax2) = plt.subplots(
         1, 2, figsize=(9.6, 3.9), gridspec_kw={"width_ratios": [2, 1.1]}, sharey=True
     )
@@ -176,24 +182,25 @@ def by_stratum_compare(new: dict, old: dict, name: str) -> None:
         (ax2, list(ENERGY_NAMES), list(ENERGY_NAMES.values()), "energie"),
     ):
         for results, label, color, offset in (
-            (old, "Moteur v1.0", MUTED, -width / 2),
-            (new, "Moteur v1.1", ACCENT, width / 2),
+            (old, labels_pair[0], MUTED, -width / 2),
+            (new, labels_pair[1], ACCENT, width / 2),
         ):
-            values = [results["by_stratum"][group][k]["within1"] * 100 for k in keys]
+            values = [results["by_stratum"][group][k][metric] * 100 for k in keys]
             xs = [x + offset for x in range(len(keys))]
             ax.bar(xs, values, color=color, width=width, label=label)
             if results is new:
                 for x, v in zip(xs, values, strict=True):
                     ax.text(x, v + 0.8, fr(v, 0), ha="center", fontsize=7.5, color=INK)
-        ax.axhline(90, color=WARN, linewidth=1, linestyle="--")
+        target = 90 if metric == "within1" else 60
+        ax.axhline(target, color=WARN, linewidth=1, linestyle="--")
         ax.set_xticks(range(len(keys)), labels, rotation=40, ha="right")
-        ax.set_ylim(50, 100)
+        ax.set_ylim(*((50, 100) if metric == "within1" else (20, 80)))
         ax.yaxis.grid(True, color=GRID)
         ax.set_axisbelow(True)
-    ax1.set_ylabel("Accord à ±1 classe (%)")
+    ax1.set_ylabel("Accord à ±1 classe (%)" if metric == "within1" else "Accord exact (%)")
     ax1.set_title("Par époque de construction", fontsize=10, loc="left")
     ax2.set_title("Par énergie de chauffage", fontsize=10, loc="left")
-    ax1.text(-0.4, 91, "critère 90 %", ha="left", fontsize=8, color=WARN)
+    ax1.text(-0.4, target + 1, f"critère {target} %", ha="left", fontsize=8, color=WARN)
     handles, labels = ax1.get_legend_handles_labels()
     fig.legend(
         handles, labels, frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.07)
@@ -259,7 +266,12 @@ def iterations(name: str) -> None:
     steps.append(
         ("v1.1\n(test v2)", r["label_within_one_class"], r["label_exact_agreement"], "v26")
     )
-    fig, ax = plt.subplots(figsize=(8.2, 3.6))
+    # v1.2: single final measurement on the new test v3 (DPE v2.6).
+    r = load("results_v9_final_test_v3.json")
+    steps.append(
+        ("v1.2\n(test v3)", r["label_within_one_class"], r["label_exact_agreement"], "v26")
+    )
+    fig, ax = plt.subplots(figsize=(9.6, 3.6))
     xs = range(len(steps))
     ax.plot(xs, [s[1] * 100 for s in steps], color=ACCENT, marker="o", label="±1 classe")
     ax.plot(xs, [s[2] * 100 for s in steps], color=MUTED, marker="o", label="Exact")
@@ -268,16 +280,40 @@ def iterations(name: str) -> None:
     first_test = next(i for i, s in enumerate(steps) if s[3] == "test")
     ax.axvspan(first_test - 0.5, len(steps) - 0.5, color=GRID, zorder=0)
     ax.text(first_test - 0.4, 95, "échantillon test", fontsize=8.5, color=INK)
-    ax.axvline(len(steps) - 1.5, color=MUTED, linewidth=0.8, linestyle="--")
+    ax.axvline(len(steps) - 2.5, color=MUTED, linewidth=0.8, linestyle="--")
     ax.text(0, 91.5, "critère ±1 : 90 %", fontsize=8, color=WARN)
     ax.text(0.3, 61.5, "critère exact : 60 %", fontsize=8, color=WARN)
-    ax.set_xticks(list(xs), [s[0] for s in steps])
+    ax.set_xticks(list(xs), [s[0] for s in steps], fontsize=8.5)
     ax.set_xlabel("Itération")
     ax.set_ylabel("Accord d'étiquette (%)")
     ax.set_ylim(20, 100)
     ax.yaxis.grid(True, color=GRID)
     ax.set_axisbelow(True)
     ax.legend(frameon=False, loc="lower center", ncol=2, bbox_to_anchor=(0.45, 0.0))
+    save(fig, name)
+
+
+def reliability(check: dict, name: str) -> None:
+    """Announced vs observed probability of the most likely label (D-29, test v3)."""
+    bins = check["reliability_bins"]
+    keys = list(bins)
+    announced = [bins[k]["mean_p"] * 100 for k in keys]
+    observed = [bins[k]["observed"] * 100 for k in keys]
+    sizes = [bins[k]["n"] for k in keys]
+    fig, ax = plt.subplots(figsize=(4.8, 4.4))
+    ax.plot([20, 100], [20, 100], color=MUTED, linewidth=1, linestyle="--")
+    ax.text(70, 76, "fiabilité parfaite", fontsize=8, color=MUTED, rotation=42)
+    ax.plot(announced, observed, color=ACCENT, marker="o")
+    for x, y, n in zip(announced, observed, sizes, strict=True):
+        ax.text(x + 1.2, y - 4.5, f"n = {n:,}".replace(",", " "), fontsize=7.5, color=INK)
+    ax.set_xlim(20, 100)
+    ax.set_ylim(20, 100)
+    ax.set_xlabel("Probabilité annoncée de l'étiquette la plus probable (%)")
+    ax.set_ylabel("Part observée où elle est exacte (%)")
+    ax.grid(True, color=GRID)
+    ax.set_axisbelow(True)
+    title = "Test v3, n = " + f"{check['n']:,}".replace(",", " ") + " maisons"
+    ax.set_title(title, fontsize=10, loc="left")
     save(fig, name)
 
 
@@ -292,6 +328,19 @@ def main() -> None:
     confusion(final, "confusion_test_v2_v1.1.svg", "Test v2, moteur v1.1 (n = 8 046, DPE v2.6)")
     by_stratum_compare(
         final, load("results_v8_v10engine_test_v2.json"), "within1_by_stratum_test_v2_v1.1.svg"
+    )
+    # v1.2 (note v5): new test v3, v1.1 vs v1.2 engines on the test v2, label reliability.
+    v12_v3 = load("results_v9_final_test_v3.json")
+    confusion(v12_v3, "confusion_test_v3_v1.2.svg", "Test v3, moteur v1.2 (n = 10 190, DPE v2.6)")
+    by_stratum_compare(
+        load("results_v9_final_test_v2.json"),
+        final,
+        "exact_by_stratum_test_v2_v1.2.svg",
+        ("Moteur v1.1", "Moteur v1.2"),
+        metric="exact",
+    )
+    reliability(
+        load("label_uncertainty_check_test_v3.json"), "label_uncertainty_reliability_test_v3.svg"
     )
 
 
