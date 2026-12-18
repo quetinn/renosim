@@ -1,9 +1,9 @@
-# Note technique de validation — moteur RénoSim vs base DPE ADEME (v4.1)
+# Note technique de validation — moteur RénoSim vs base DPE ADEME (v5)
 
-**Date :** 18 décembre 2026 (v4.1, finitions de la v1.1 ; historique au §10) · **Moteur :**
-`renosim` 0.8.0 (méthode 3CL-DPE 2021 simplifiée) ·
-**Auteur :** Noé Quetin · **Versions précédentes :** v4 du 27 novembre 2026 (v1.1), v3 du
-26 novembre 2026 (v1.0)
+**Date :** 18 décembre 2026 (v5, version 1.2 ; historique au §10) · **Moteur :**
+`renosim` 0.10.0 (méthode 3CL-DPE 2021 simplifiée) ·
+**Auteur :** Noé Quetin · **Versions précédentes :** v4.1 du 18 décembre 2026 et v4 du
+27 novembre 2026 (v1.1), v3 du 26 novembre 2026 (v1.0)
 
 > La v2 ajoute ce qui manquait à la v1 : un **échantillon de test indépendant** (jamais vu
 > pendant la calibration), des **intervalles de confiance** et une **repondération** selon le parc
@@ -11,9 +11,54 @@
 > d'été et refroidissement. La v3 ajoute les figures et **annonce le protocole de la prochaine
 > calibration avant de la faire** (§7). La v4 applique ce protocole (recalibration v1.1, §9) ; la
 > v4.1 ajoute ses figures, rejoue les campagnes confort d'été et refroidissement et complète la
-> reproductibilité, sans changer aucun chiffre de la v4.
+> reproductibilité, sans changer aucun chiffre de la v4. La v5 (version 1.2) aligne sur la
+> méthode officielle les volets et l'eau chaude sanitaire, selon un plan écrit avant le réglage, et
+> mesure le résultat sur un nouvel échantillon de test (§9 bis).
 
-## 0. Résumé (v4, version 1.1)
+## 0. Résumé (v5, version 1.2)
+
+La v1.2 suit le même protocole que la v1.1 :
+- un plan écrit avant tout changement du moteur (`docs/plan_validation_v1.2.md`) ;
+- des réglages faits sur l'échantillon de calibration v3 seulement ;
+- une mesure finale faite **une seule fois**, sur le test v2 (déjà mesuré avec la v1.1, ce qui
+  permet une comparaison appariée) et sur un **nouveau test v3** de 10 190 maisons, tiré le
+  18/12/2026 et disjoint de tous les autres échantillons.
+
+| Maisons, DPE v2.6 | v1.1, test v2 | **v1.2, test v2** | **v1.2, test v3** | Critère |
+|---|---:|---:|---:|---:|
+| Accord à ±1 classe, brut | 95,0 % | **95,4 %** [95,0 ; 95,9] | **95,4 %** [94,9 ; 95,8] | 90 % ✔ |
+| Accord à ±1 classe, repondéré | 89,4 % | **90,1 %** [88,3 ; 91,7] | **89,8 %** [88,2 ; 91,2] | 90 % (à la limite) |
+| Accord exact, brut | 54,7 % | **56,6 %** [55,4 ; 57,6] | **57,0 %** [56,0 ; 57,9] | 60 % ✘ |
+| Accord exact, repondéré | 46,5 % | 48,0 % | 50,2 % | — |
+| Biais Cep brut (kWhep/m²/an) | +7,4 | +4,1 | +4,2 | — |
+| Biais Cep repondéré | +23,5 | +19,7 | +20,1 | — |
+| MAE brute (kWhep/m²/an) | 38,2 | 37,1 | 37,1 | — |
+
+*Intervalles bootstrap à 95 % (1 000 tirages, graine 2026). Sources :
+`results_v8_final_test_v2.json`, `results_v9_final_test_v2.json`, `results_v9_final_test_v3.json`.*
+
+**Ce qui progresse.**
+- Le chauffage électrique : accord exact 46,5 → 51,1 % sur le test v2, 52,1 % sur le test v3.
+  C'est l'effet direct de la correction de l'eau chaude produite par les PAC double service.
+- Le bois bûches : exact 54,4 → 56,7 %.
+- Le biais, divisé par deux environ.
+
+**Ce qui ne progresse pas.**
+- Le fioul : 51 % d'accord exact, inchangé.
+- L'accord exact reste sous le critère de 60 %.
+
+Le test v3, jamais vu, redonne les chiffres de la calibration (exact 56,8 %, ±1 classe 95,5 %) :
+le calage n'a pas sur-appris.
+
+**Ce qui a changé** (détail au §9 bis) :
+- Volets pris en compte en hiver avec le Ujn officiel (§3.3.3).
+- Eau chaude sanitaire produite par une PAC double service (§14.2) : l'ancien calcul la
+  surestimait d'un facteur 3,4.
+- Ballons électriques par catégorie (§11.6).
+- Eau chaude produite par une chaudière, selon la formule officielle (§14.1.2).
+- Libellés de ventilation corrigés (M-15).
+
+## 0 bis. Résumé de la v1.1 (v4, historique)
 
 La v1.1 applique le protocole annoncé au §7 de la v3 : la référence est la **version de méthode
 en vigueur** (DPE v2.6), la calibration se fait sur un nouvel échantillon aléatoire limité à cette
@@ -60,7 +105,7 @@ calé sur les déperditions par poste publiées (M-14), mapping bois + PAC (M-12
 aucun réglage dans les plages sourcées ; l'auteur a retenu le coefficient solaire à sa borne
 haute (biais de calibration +5,9), avant la mesure finale. Écart consigné au §7 du plan.
 
-## 0 bis. Résumé de la v1.0 (v3, historique)
+## 0 ter. Résumé de la v1.0 (v3, historique)
 
 Campagne **v6** (moteur actuel, éclairage officiel §16.1) :
 
@@ -134,7 +179,7 @@ zone, énergie et année d'établissement du DPE.
 - **L'échantillon test n'a servi à aucun réglage.** Toute calibration future devra se faire sans
   lui, sinon il faudra en tirer un nouveau (§7).
 
-## 3. Mapping ADEME → modèle (choix M-1 à M-14)
+## 3. Mapping ADEME → modèle (choix M-1 à M-16)
 
 Le jeu ADEME ne fournit ni les surfaces de parois ni les U ; le mapping reconstruit une
 description à partir des champs publiés (`validation/mapping.py`, choix documentés dans le
@@ -157,6 +202,13 @@ module) :
 - **M-14** (v1.1, étape A) U des murs, planchers hauts et planchers bas multipliés par un
   facteur par paroi, étiquette de qualité et époque, calé sur les déperditions **par poste**
   publiées dans les DPE de la calibration v3 (jamais sur la consommation, §9) ;
+- **M-15** (v1.2) libellés d'eau chaude et de ventilation :
+  - « PAC double service » : eau chaude produite par la PAC de chauffage ;
+  - ballons électriques : catégorie B ou C, horizontal, instantané ;
+  - « ventilation mécanique sur conduit existant » : VMC simple flux autoréglable de sa période
+    (ventilation naturelle en v1.1) ;
+- **M-16** (v1.2) l'indicateur « toutes les baies S/E/O protégées » vaut fermetures sur toutes
+  les fenêtres, pour le Ujn ;
 - **convention d'énergie primaire selon la date du DPE** : 2,3 jusqu'au 31/12/2025, 1,9 en 2026
   (1,7 à partir de 2027, aucun DPE concerné à ce jour).
 
@@ -195,7 +247,7 @@ reprend exactement le moteur de la v4 : les bascules de convention faites depuis
 prix de l'énergie, indexation des coûts) n'ont pas d'effet sur ces métriques, ce qui est vérifié
 par une ré-exécution bit à bit de la v4.
 
-## 5. Résultats v5
+## 5. Résultats de la campagne v5 (moteur v1.0, juillet-novembre 2026)
 
 ### 5.1 Vue d'ensemble
 
@@ -431,6 +483,24 @@ python validation/run_summer_comfort.py --sample data/dpe_apartments.jsonl \
     --out validation/report/results_summer_comfort_apartments_v2.json
 python validation/run_cooling_validation.py --out validation/report/results_cooling_v2.json
 
+# v1.2 (§9 bis ; plan : docs/plan_validation_v1.2.md)
+python validation/diagnose_dhw_aux.py data/dpe_calib_v3.jsonl \
+    --out validation/report/diagnosis_dhw_aux_calib_v3_v12.json
+python validation/calibrate_v12.py data/dpe_calib_v3.jsonl \
+    --out validation/report/calibration_v1.2_grid.json            # Q1-Q4
+python validation/run_validation.py --sample data/dpe_calib_v3.jsonl \
+    --out validation/report/results_v9_calib_v3_v12.json
+python validation/download_dpe.py --random --method-version 2.6 --per-stratum 30 --fetch-size 250 \
+    --out data/dpe_test_v3.jsonl --exclude data/dpe_sample.jsonl data/dpe_sample_v2.jsonl \
+    data/dpe_test_v1.jsonl data/dpe_test_v1_v26.jsonl data/dpe_test_v2.jsonl \
+    data/dpe_calib_v3.jsonl data/dpe_apartments.jsonl
+python validation/enrich_sample.py data/dpe_test_v3.jsonl
+for t in test_v2 test_v3; do
+  python validation/run_validation.py --sample data/dpe_$t.jsonl \
+      --out validation/report/results_v9_final_$t.json --bootstrap 1000 \
+      --weights validation/report/stratum_counts_maisons.json
+done
+
 # figures et rendu HTML de cette note (à partir des seuls fichiers committés)
 pip install -r validation/requirements.txt
 python validation/make_figures.py
@@ -485,6 +555,67 @@ Fichiers : `results_v7_calib_v3_baseline.json`, `results_v7_calib_v3_stepA.json`
 finales ont été ré-exécutées le 18/12/2026 à partir des commandes du §8 : résultats identiques
 aux fichiers committés.
 
+## 9 bis. Version 1.2 : conformité du moteur (18/12/2026)
+
+**Diagnostic avant tout changement.** La v4 laissait deux pistes ouvertes : l'eau chaude et les
+auxiliaires électriques. `diagnose_dhw_aux.py` compare moteur et DPE par équipement, sur la
+calibration v3. Le total semblait juste (eau chaude ×1,02), mais il masquait des erreurs qui se
+compensaient :
+- eau chaude des PAC double service : ×3,39 (630 logements) ;
+- eau chaude des chaudières fioul et bois : ×0,70 à ×0,89 ;
+- auxiliaires de la ventilation mécanique sur conduit existant : ×0,21 à ×0,27.
+
+**Changements conformes à la méthode, sans paramètre libre :**
+- C1 Ujn : table officielle des fenêtres avec fermetures (transcription vérifiée ligne à ligne,
+  59 lignes) ;
+- C2 COP des PAC double service (§14.2) ;
+- C3 ballons électriques : coefficient Cr par type et volume, numérateur 1,08 pour la
+  catégorie C, chauffe-eau instantané sans pertes de stockage ;
+- C4 production mixte par chaudière (§14.1.2) : rendement à pleine charge, pertes à l'arrêt et
+  veilleuse des tables par défaut (§13.2.2), pertes du ballon (§11.6.1) ;
+- libellés M-15 et M-16.
+
+**Valeurs par défaut calées (Q1 à Q4).** Ni l'ADEME ni le formulaire ne donnent le type des volets
+ni le volume des ballons. Ces valeurs sont calées sur des grandeurs intermédiaires publiées par
+les DPE, jamais sur la consommation ni l'étiquette :
+
+| Valeur par défaut | Retenu | Grandeur de calage |
+|---|---|---|
+| ΔR des volets | 0,08 m²·K/W | déperditions des baies |
+| Ballon électrique | 200 l | eau chaude, ballons de catégorie inconnue |
+| Chaudière gaz | pas de ballon | eau chaude |
+| Chaudière fioul ou bois | 75 l | eau chaude |
+
+Pour les volets, la plus petite colonne de la table l'emporte : la surface de baies calée en v1.1
+avec Uw a déjà absorbé une partie de l'effet des volets, et le plan la gardait figée.
+
+**Après correction**, rapports moteur / DPE sur la calibration :
+- eau chaude des PAC double service : 1,11 ;
+- eau chaude des chaudières fioul : 0,95 à 1,00 ; chaudières bois : 0,93 à 0,94 ;
+- eau chaude des chaudières gaz : 0,88 à 0,92 ;
+- ventilation sur conduit existant : 0,96 à 1,03.
+
+Résultat sur la calibration : accord exact 54,8 → 56,8 %, biais +5,9 → +2,8.
+
+**Écarts qui restent :**
+- ventilation sans libellé : ×0,36 sur 416 logements ;
+- accumulateurs gaz : traités comme des chauffe-eau gaz ;
+- productions couplées à l'effet Joule, à un réseau de chaleur ou à un poêle : traitement de la
+  v1.1 (D-28).
+
+**Mécanique du tirage.** L'ordre aléatoire de l'API ADEME (`sort=_rand`) est toujours le même. Le
+premier tirage du test v3 n'a donc gardé que 761 lignes, les autres étant déjà dans d'autres
+échantillons, et il a été jeté. Le tirage retenu lit 250 lignes par strate au lieu de 60
+(`--fetch-size`) ; le moteur n'est pas concerné.
+
+**Reporté en v1.3 :**
+- confronter les seuils de l'annexe 8.2 de l'arrêté DPE au calage M-14 ;
+- appliquer les coefficients d'ensoleillement C1 mensuels au besoin de froid (D-20).
+
+Fichiers : `diagnosis_dhw_aux_calib_v3_v11.json`, `diagnosis_dhw_aux_calib_v3_v12.json`,
+`calibration_v1.2_grid.json`, `results_v9_calib_v3_v12.json`, `results_v9_final_test_v2.json`,
+`results_v9_final_test_v3.json`.
+
 ## 10. Historique
 
 - **v1 (04/07/2026)** : itérations 1 à 6, ±1 classe 90,8 % sur l'échantillon de calibration ;
@@ -506,3 +637,7 @@ aux fichiers committés.
   recalibration au §8 (`subset_by_method_version.py` pour le sous-ensemble v2.6 du test v1),
   campagnes confort d'été et refroidissement rejouées (§6), sections 9 et 10 remises dans
   l'ordre. Aucun changement de moteur ni de chiffre de la v4.
+- **v5 (18/12/2026, v1.2)** :
+  - conformité du moteur pour les volets (Ujn) et l'eau chaude sanitaire (§9 bis) ;
+  - mesure finale unique sur le test v2 et sur un nouveau test v3 ;
+  - test v3 : ±1 classe 95,4 % brut et 89,8 % repondéré, exact 57,0 %, biais +4,2.

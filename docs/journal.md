@@ -903,8 +903,11 @@ tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; v
   - Moteur 0.10.0, wheel reconstruit ; tsc et build OK.
 - Tests : 291 verts, couverture 96 %, ruff et mypy OK.
 
+- Note de validation v5 (`validation/report/note_validation.md`) : nouveau résumé, §9 bis v1.2,
+  M-15 et M-16, commandes de reproductibilité ; rendu Quarto vérifié.
+- PR #8 (empilée sur #7) ouverte.
+
 **Prochaines étapes :**
-- Note de validation v5.
 - R1 (annexe 8.2 face à M-14) et R2 (C1 d'été) : reportés en v1.3.
-- Fusion des PR v1.2 à la demande de l'auteur.
+- Fusion de #7 puis #8, à la demande de l'auteur.
 
