@@ -811,3 +811,30 @@ conjoint, puis mesure finale unique sur le test.
 auxiliaires) ; relire l'annexe 8.2 pour confronter M-14 ; rejouer les campagnes confort d'été et
 refroidissement (coefficient solaire modifié) ; figures de la note à régénérer pour la v4.
 
+
+## 2026-12-18 — Finitions de la v1.1 (note de validation v4.1)
+
+- **Campagnes rejouées** avec le moteur v1.1 (même échantillon qu'en juillet) : confort d'été
+  identique (maisons et appartements, l'indicateur ne dépend pas du coefficient solaire) ;
+  refroidissement : besoin +3 % en moyenne (v1.0 : −13 %) mais par compensation (H2d et H3,
+  bien calés en v1.0, surestimés de 15 à 18 %), conso EP +51 % (v1.0 : +28 %). D-20 complété,
+  piste d'un coefficient solaire propre à l'été notée, aucun réglage.
+- **Figures v1.1** (`make_figures.py`) : matrice de confusion du test v2, comparaison
+  v1.0/v1.1 par époque et énergie sur les mêmes logements, point v1.1 dans les itérations ;
+  README à jour. Les figures v6 restent pour les sections historiques.
+- **Reproductibilité** : `validation/subset_by_method_version.py` reconstitue le sous-ensemble
+  v2.6 du test v1 (fichier identique octet pour octet) ; commandes de la recalibration et de la
+  mesure finale au §8 de la note ; les deux mesures finales ré-exécutées donnent des résultats
+  identiques aux fichiers committés.
+- **Note v4.1** : M-5 révisé et M-12 à M-14 au §3, lignes v7, v8 et v1.1 au §4, sections 9
+  (recalibration) et 10 (historique) remises dans l'ordre, rendu Quarto vérifié. Aucun chiffre
+  de la v4 ne change.
+- Feuille de route de l'audit mise à jour (items v1.1 livrés cochés). Ancien worktree de juillet
+  supprimé (commit déjà dans `main`).
+
+**État :** 231 tests, ruff OK, rendu Quarto OK.
+
+**Prochaines étapes :** tag `v1.1.1` après fusion ; puis décider du contenu d'une v1.2
+(Ujn, ECS des PAC, coût des PAC au kW, geste plancher bas, alertes réglementaires ; annexe 8.2
+face à M-14 ; ECS électrique et auxiliaires ; coefficient solaire d'été), avec sa propre
+campagne de validation.

@@ -1,14 +1,17 @@
-# Note technique de validation — moteur RénoSim vs base DPE ADEME (v4)
+# Note technique de validation — moteur RénoSim vs base DPE ADEME (v4.1)
 
-**Date :** 27 novembre 2026 (v1.1, recalibration ; historique au §9) · **Moteur :**
+**Date :** 18 décembre 2026 (v4.1, finitions de la v1.1 ; historique au §10) · **Moteur :**
 `renosim` 0.8.0 (méthode 3CL-DPE 2021 simplifiée) ·
-**Auteur :** Noé Quetin · **Version précédente :** v3 du 26 novembre 2026 (v1.0)
+**Auteur :** Noé Quetin · **Versions précédentes :** v4 du 27 novembre 2026 (v1.1), v3 du
+26 novembre 2026 (v1.0)
 
 > La v2 ajoute ce qui manquait à la v1 : un **échantillon de test indépendant** (jamais vu
 > pendant la calibration), des **intervalles de confiance** et une **repondération** selon le parc
 > réel. Elle intègre aussi les itérations v2 à v4 de juillet et les campagnes appartements, confort
 > d'été et refroidissement. La v3 ajoute les figures et **annonce le protocole de la prochaine
-> calibration avant de la faire** (§7).
+> calibration avant de la faire** (§7). La v4 applique ce protocole (recalibration v1.1, §9) ; la
+> v4.1 ajoute ses figures, rejoue les campagnes confort d'été et refroidissement et complète la
+> reproductibilité, sans changer aucun chiffre de la v4.
 
 ## 0. Résumé (v4, version 1.1)
 
@@ -17,7 +20,7 @@ en vigueur** (DPE v2.6), la calibration se fait sur un nouvel échantillon aléa
 version, et la mesure finale a lieu **une seule fois** sur des échantillons de test jamais
 utilisés. Plan et résultats détaillés : `docs/recalibration_v1.1.md`.
 
-**Mesure finale sur le test v2** (8 046 maisons, DPE v2.6, tirées au hasard le 27/11/2026,
+**Mesure finale sur le test v2** (8 046 maisons évaluées sur 8 096 tirées, DPE v2.6, tirées au hasard le 27/11/2026,
 disjointes de tout autre échantillon), comparée au moteur v1.0 sur les mêmes logements :
 
 | | v1.0 | **v1.1** | Critère |
@@ -34,13 +37,21 @@ Sous-ensemble v2.6 du test v1 (1 885 maisons, déjà tiré le 25/11/2026) : ±1 
 [93,3 ; 95,4] brut et 85,8 % [81,2 ; 90,1] repondéré, exact 52,4 %, biais +7,2 (v1.0 sur les mêmes
 DPE : 93,6 %, 86,3 %, 55,2 %, +2,3).
 
+![Matrice de confusion des étiquettes, test v2, moteur v1.1 (lignes : étiquette du DPE
+officiel, normalisées ; pointillés : bande à ±1 classe). Source :
+`results_v8_final_test_v2.json`.](figures/confusion_test_v2_v1.1.svg)
+
+![Accord à ±1 classe par époque de construction et par énergie de chauffage, moteurs v1.0 et
+v1.1 sur les mêmes logements du test v2. Sources : `results_v8_v10engine_test_v2.json` et
+`results_v8_final_test_v2.json`.](figures/within1_by_stratum_test_v2_v1.1.svg)
+
 **Ce qui progresse.** Le bâti ancien (avant 1948 : ±1 classe 76,2 → 83,5 % ; 1948-1974 :
 86,1 → 92,9 %), le chauffage au bois (bûches 90,2 → 94,6 % ; granulés 93,5 → 96,4 %), la MAE
 et le biais repondéré, c'est-à-dire les segments qui pèsent le plus dans le parc.
 **Ce qui ne progresse pas.** L'accord exact (≈ 55 %, sous le critère de 60 %), le biais brut
 (+7,4 contre +3,2) et l'électricité (92,0 %).
 
-**Ce qui a changé** (détail au §10) : moteur — appoint bois et chaudières bois officiels, ponts
+**Ce qui a changé** (détail au §9) : moteur — appoint bois et chaudières bois officiels, ponts
 thermiques linéaires du §3.4, inertie et matériau des murs déterminés comme dans la méthode,
 coefficient solaire recalé (0,5 → 0,62) ; validation — U des parois par étiquette de qualité
 calé sur les déperditions par poste publiées (M-14), mapping bois + PAC (M-12).
@@ -123,7 +134,7 @@ zone, énergie et année d'établissement du DPE.
 - **L'échantillon test n'a servi à aucun réglage.** Toute calibration future devra se faire sans
   lui, sinon il faudra en tirer un nouveau (§7).
 
-## 3. Mapping ADEME → modèle (choix M-1 à M-11)
+## 3. Mapping ADEME → modèle (choix M-1 à M-14)
 
 Le jeu ADEME ne fournit ni les surfaces de parois ni les U ; le mapping reconstruit une
 description à partir des champs publiés (`validation/mapping.py`, choix documentés dans le
@@ -133,10 +144,19 @@ module) :
 - **M-2/M-6** qualité d'isolation → ligne des tables U officielles ; murs anciens non isolés
   U = 2,0 ;
 - **M-3** menuiseries → type de vitrage ; **M-4** âge du générateur ;
-- **M-5** bois bûches évalué comme une chaudière bois aux rendements des poêles à granulés
-  (écart D-22) ;
+- **M-5** bois : le libellé du générateur choisit le poêle ou insert à bûches (rendements
+  officiels §13.1), le poêle à granulés ou la chaudière bois (§13.2.2.3) ; sans libellé
+  exploitable, rendements des poêles à granulés (approximation explicite, D-22). Jusqu'à la v1.0,
+  tout le bois bûches passait par ce dernier chemin ;
 - **M-7** Ue officiel des planchers bas ; **M-8** inertie ADEME → classe d'inertie ;
 - **M-9 à M-11** appartements, confort d'été, refroidissement (campagnes dédiées, §6) ;
+- **M-12** (v1.1) énergie bois avec un générateur principal PAC : PAC avec appoint bois (§9.3,
+  75 % / 25 % du besoin) ;
+- **M-13** (v1.1) ponts thermiques linéaires du §3.4 (maisons) à partir de la géométrie M-1,
+  isolations par défaut de la méthode, parois lourdes d'après la classe d'inertie ADEME ;
+- **M-14** (v1.1, étape A) U des murs, planchers hauts et planchers bas multipliés par un
+  facteur par paroi, étiquette de qualité et époque, calé sur les déperditions **par poste**
+  publiées dans les DPE de la calibration v3 (jamais sur la consommation, §9) ;
 - **convention d'énergie primaire selon la date du DPE** : 2,3 jusqu'au 31/12/2025, 1,9 en 2026
   (1,7 à partir de 2027, aucun DPE concerné à ce jour).
 
@@ -157,9 +177,17 @@ Toutes les itérations jusqu'à v4 ont été mesurées sur l'échantillon de cal
 | v4 | Refroidissement §10 (D-20) | +12,9 | 45,9 | 49,8 % | 90,2 % |
 | **v5** | **Aucun changement de moteur : évaluation sur l'échantillon test** | **+35,0** | **57,0** | **44,4 %** | **86,7 %** |
 | **v6** | **Éclairage : heures Nh officielles par zone et par mois (§16.1), test** | **+33,3** | **56,3** | **44,9 %** | **87,0 %** |
+| v7 | Moteur v1.1 avant réglage, calibration v3 (DPE v2.6) | +12,3 | — | 53,2 % | 93,2 % |
+| v8 | Étapes A et B de la recalibration, calibration v3 | +5,9 | — | 54,8 % | 95,2 % |
+| **v1.1** | **Mesure finale unique, test v2 (DPE v2.6)** | **+7,4** | **38,2** | **54,7 %** | **95,0 %** |
 
 ![Accord d'étiquette au fil des itérations. Jusqu'à la v4, mesure sur l'échantillon de
-calibration ; v5 et v6 sur l'échantillon test indépendant.](figures/iterations.svg)
+calibration ; v5 et v6 sur l'échantillon test indépendant ; v1.1 sur le test v2, limité aux DPE
+v2.6 (à droite du trait pointillé, non comparable terme à terme avec v5 et v6).](figures/iterations.svg)
+
+Les lignes v7, v8 et v1.1 portent sur des échantillons limités à la version de méthode en
+vigueur (v2.6) et ne se comparent pas directement aux lignes précédentes ; le §0 compare les
+moteurs v1.0 et v1.1 sur les mêmes logements.
 
 Les itérations v2 à v4 ajoutent des éléments officiels de la méthode. Chacune dégrade légèrement
 les métriques de calibration, et elles ont été conservées par fidélité méthodologique. La v5
@@ -289,7 +317,7 @@ avec les versions antérieures des logiciels ne sont pas reproduits aussi bien. 
 faiblesse réelle, qui ne dépend pas de la version : une fois repondérés selon le parc, même les
 DPE v2.6 restent sous le seuil (86,3 %), à cause du bâti ancien et de l'électricité.
 
-## 6. Autres campagnes (juillet 2026, échantillons « ordre du jeu »)
+## 6. Autres campagnes (échantillons « ordre du jeu », rejouées le 18/12/2026)
 
 Ces campagnes n'ont **pas** encore d'échantillon test indépendant. Leurs chiffres sont donc à lire
 comme des résultats de calibration.
@@ -299,8 +327,17 @@ comme des résultats de calibration.
 - **Confort d'été passif** (annexe 9, D-19) : sur les DPE ≥ 2025, version de la grille en
   vigueur, maisons 95,5 % d'accord exact (n = 7 943), appartements 91,0 % (n = 4 284). Grille
   officielle reproduite, sans calibration.
-- **Refroidissement** (§10, D-20, 2 383 maisons climatisées) : besoin −13 %, conso EP +28 %
-  (majorant attendu : surface refroidie supposée totale).
+- **Refroidissement** (§10, D-20, 2 383 maisons climatisées), rejoué avec le moteur v1.1
+  (`results_cooling_v2.json`) : besoin de froid +3 % (biais +47 kWh/an, MAE 678 ; v1.0 : −13 %),
+  conso EP +51 % (+202 kWhep/an ; v1.0 : +28 %). Le coefficient solaire recalé (0,62) augmente
+  les apports d'été : le besoin moyen est désormais juste, mais les écarts par zone restent de
+  signe opposé (H1-H2c sous-estimés de 18 à 34 %, H2d et H3 surestimés de 15 à 18 %), et la
+  consommation, déjà majorée par l'hypothèse d'une surface refroidie totale, l'est davantage.
+  Aucun réglage n'a été fait sur ce poste, qui ne compte pas dans l'étiquette des maisons non
+  climatisées.
+- **Confort d'été** rejoué avec le moteur v1.1 (`results_summer_comfort_v2.json`,
+  `results_summer_comfort_apartments_v2.json`) : résultats identiques, l'indicateur de
+  l'annexe 9 ne dépendant pas du coefficient solaire.
 
 ## 7. Analyse et suites
 
@@ -360,6 +397,40 @@ python validation/enrich_sample.py data/dpe_test_v1.jsonl data/dpe_sample_v2.jso
 python validation/analyze_bias.py data/dpe_test_v1.jsonl data/dpe_sample_v2.jsonl \
     --out validation/report/bias_analysis_v5.json
 
+# recalibration v1.1 (§9 ; plan : docs/recalibration_v1.1.md)
+python validation/download_dpe.py --random --method-version 2.6 --per-stratum 30 \
+    --out data/dpe_calib_v3.jsonl \
+    --exclude data/dpe_sample.jsonl data/dpe_sample_v2.jsonl data/dpe_test_v1.jsonl data/dpe_apartments.jsonl
+python validation/enrich_sample.py data/dpe_calib_v3.jsonl
+python validation/diagnose_components.py data/dpe_calib_v3.jsonl \
+    --out validation/report/diagnosis_calib_v3_baseline.json
+python validation/diagnose_envelope.py data/dpe_calib_v3.jsonl \
+    --out validation/report/diagnosis_envelope_calib_v3.json
+python validation/fit_quality_labels.py data/dpe_calib_v3.jsonl \
+    --out validation/report/quality_label_factors_v3.json          # étape A (M-14)
+python validation/recalibrate_grid.py data/dpe_calib_v3.jsonl \
+    --weights validation/report/stratum_counts_maisons.json \
+    --out validation/report/recalibration_v1.1_grid.json           # étape B
+
+# mesure finale v1.1 (test v2 tiré après la calibration ; sous-ensemble v2.6 du test v1)
+python validation/download_dpe.py --random --method-version 2.6 --per-stratum 30 \
+    --out data/dpe_test_v2.jsonl --exclude data/dpe_calib_v3.jsonl data/dpe_sample.jsonl \
+    data/dpe_sample_v2.jsonl data/dpe_test_v1.jsonl data/dpe_apartments.jsonl
+python validation/subset_by_method_version.py data/dpe_test_v1.jsonl \
+    --version 2.6 --out data/dpe_test_v1_v26.jsonl
+python validation/run_validation.py --sample data/dpe_test_v2.jsonl \
+    --out validation/report/results_v8_final_test_v2.json --bootstrap 1000 \
+    --weights validation/report/stratum_counts_maisons.json
+python validation/run_validation.py --sample data/dpe_test_v1_v26.jsonl \
+    --out validation/report/results_v8_final_test_v1_v26.json --bootstrap 1000 \
+    --weights validation/report/stratum_counts_maisons.json
+
+# campagnes confort d'été et refroidissement (§6)
+python validation/run_summer_comfort.py --out validation/report/results_summer_comfort_v2.json
+python validation/run_summer_comfort.py --sample data/dpe_apartments.jsonl \
+    --out validation/report/results_summer_comfort_apartments_v2.json
+python validation/run_cooling_validation.py --out validation/report/results_cooling_v2.json
+
 # figures et rendu HTML de cette note (à partir des seuls fichiers committés)
 pip install -r validation/requirements.txt
 python validation/make_figures.py
@@ -369,12 +440,13 @@ quarto render validation/report        # -> validation/report/_site/note_validat
 Note : la base ADEME évolue (nouveaux DPE, mises à jour). Un nouveau tirage ne redonnera pas
 exactement les mêmes lignes ; les fichiers de résultats committés font foi pour cette note.
 
-## 10. Recalibration v1.1 (27/11/2026)
+## 9. Recalibration v1.1 (27/11/2026)
 
 **Échantillons.** Calibration v3 : 11 192 maisons, tirage aléatoire, 100 % DPE v2.6, disjoint de
 tous les échantillons existants (`download_dpe.py --random --method-version 2.6`). Test v2 :
 8 096 maisons tirées de la même façon après la calibration, en excluant aussi la calibration v3
-(effectif plus faible : certaines strates rares étaient épuisées).
+(effectif plus faible : certaines strates rares étaient épuisées), dont 8 046 évaluées (50 rejets
+pour surface hors bornes).
 
 **Diagnostic avant réglage.** Deux outils comparent le moteur et le DPE étape par étape :
 `diagnose_components.py` (déperditions, besoins, consommation) et `diagnose_envelope.py`
@@ -388,13 +460,15 @@ les déperditions par poste publiées (calibration v3, jamais la consommation). 
 calibration : 93,2 → 94,8 % brut, 86,1 → 89,9 % repondéré.
 
 **Étape B — conventions du moteur.** Grille de 100 essais dans des plages sourcées : surface de
-baies 0,133-0,211 (surface implicite des DPE ; repère RE2020 art. 23-II), coefficient solaire
+baies 0,133-0,211 (moitié haute de la plage sourcée 0,084-0,211, surface implicite des DPE ;
+repère RE2020 art. 23-II), coefficient solaire
 0,45-0,62 (coefficients C1 §18.5), pondération des chaudières 0,10-0,30 (profil §13.2.1.1).
 Seul le coefficient solaire agit ; retenu à 0,62 (écart au plan, §0). Calibration v3 finale :
 ±1 classe 95,2 % brut, 90,5 % repondéré, biais +5,9.
 
-**Effets annexes.** Le coefficient solaire agit aussi sur le refroidissement (D-20) ; les
-campagnes confort d'été et refroidissement de juillet ne sont pas rejouées dans cette version.
+**Effets annexes.** Le coefficient solaire agit aussi sur le refroidissement (D-20) : campagne
+rejouée en v4.1 (§6), besoin de froid juste en moyenne, consommation plus majorée. Le confort
+d'été n'en dépend pas (résultats identiques).
 Le U par défaut d'un mur ancien non isolé de matériau inconnu passe de 2,0 à 1,7 dans
 l'application (U implicite des murs « insuffisants » d'avant 1975 après l'étape A).
 
@@ -407,9 +481,11 @@ de l'arrêté DPE) restent à relire pour confronter le calage M-14.
 Fichiers : `results_v7_calib_v3_baseline.json`, `results_v7_calib_v3_stepA.json`,
 `quality_label_factors_v3.json`, `recalibration_v1.1_grid.json`, `results_v8_calib_v3_final.json`,
 `results_v8_final_test_v2.json`, `results_v8_final_test_v1_v26.json`,
-`results_v8_v10engine_test_v2.json`, diagnostics `diagnosis_*_calib_v3*.json`.
+`results_v8_v10engine_test_v2.json`, diagnostics `diagnosis_*_calib_v3*.json`. Les deux mesures
+finales ont été ré-exécutées le 18/12/2026 à partir des commandes du §8 : résultats identiques
+aux fichiers committés.
 
-## 9. Historique
+## 10. Historique
 
 - **v1 (04/07/2026)** : itérations 1 à 6, ±1 classe 90,8 % sur l'échantillon de calibration ;
   critère déclaré atteint.
@@ -423,5 +499,10 @@ Fichiers : `results_v7_calib_v3_baseline.json`, `results_v7_calib_v3_stepA.json`
 - **v3 (26/11/2026, version finale v1.0)** : figures (`validation/make_figures.py`), rendu Quarto
   publié avec l'application, protocole de la calibration v1.1 annoncé à l'avance (§7). Aucun
   changement de moteur ni de chiffre.
-- **v4 (27/11/2026, v1.1)** : recalibration selon le protocole (§10) ; test v2 indépendant :
+- **v4 (27/11/2026, v1.1)** : recalibration selon le protocole (§9) ; test v2 indépendant :
   ±1 classe 95,0 % brut, 89,4 % repondéré, exact 54,7 %, biais +7,4.
+- **v4.1 (18/12/2026)** : figures de la v1.1 (matrice de confusion, comparaison v1.0/v1.1 par
+  strate, point v1.1 des itérations), mapping M-12 à M-14 décrit au §3, commandes de la
+  recalibration au §8 (`subset_by_method_version.py` pour le sous-ensemble v2.6 du test v1),
+  campagnes confort d'été et refroidissement rejouées (§6), sections 9 et 10 remises dans
+  l'ordre. Aucun changement de moteur ni de chiffre de la v4.

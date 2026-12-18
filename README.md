@@ -66,7 +66,7 @@ exact plafonne autour de 55 % : une description en deux minutes ne contient pas 
 relève un diagnostiqueur. Détails, limites et historique (v1.0 : 87 % sur un test mêlant toutes
 les versions de méthode) dans la [note de validation](validation/report/note_validation.md).
 
-![Accord à ±1 classe par époque de construction et par énergie de chauffage (v1.0, test v1)](validation/report/figures/within1_by_stratum_test_v6.svg)
+![Accord à ±1 classe par époque de construction et par énergie de chauffage, moteurs v1.0 et v1.1 sur les mêmes logements (test v2, DPE v2.6)](validation/report/figures/within1_by_stratum_test_v2_v1.1.svg)
 
 ## Ce que fait l'outil
 

@@ -114,27 +114,31 @@ def confusion(results: dict, name: str, title: str) -> None:
     save(fig, name)
 
 
+PERIODS = [
+    "avant 1948",
+    "1948-1974",
+    "1975-1977",
+    "1978-1982",
+    "1983-1988",
+    "1989-2000",
+    "2001-2005",
+    "2006-2012",
+    "2013-2021",
+    "après 2021",
+]
+ENERGY_NAMES = {
+    "Électricité": "Électricité",
+    "Bois – Bûches": "Bois bûches",  # noqa: RUF001 - exact ADEME value (en dash)
+    "Bois – Granulés (pellets) ou briquettes": "Granulés",  # noqa: RUF001
+    "Fioul domestique": "Fioul",
+    "Gaz naturel": "Gaz naturel",
+}
+
+
 def by_stratum(results: dict, name: str) -> None:
     """+/-1 class agreement by construction period and by heating energy (test)."""
-    order = [
-        "avant 1948",
-        "1948-1974",
-        "1975-1977",
-        "1978-1982",
-        "1983-1988",
-        "1989-2000",
-        "2001-2005",
-        "2006-2012",
-        "2013-2021",
-        "après 2021",
-    ]
-    energy_names = {
-        "Électricité": "Électricité",
-        "Bois – Bûches": "Bois bûches",  # noqa: RUF001 - exact ADEME value (en dash)
-        "Bois – Granulés (pellets) ou briquettes": "Granulés",  # noqa: RUF001
-        "Fioul domestique": "Fioul",
-        "Gaz naturel": "Gaz naturel",
-    }
+    order = PERIODS
+    energy_names = ENERGY_NAMES
     periods = results["by_stratum"]["periode"]
     energies = results["by_stratum"]["energie"]
     fig, (ax1, ax2) = plt.subplots(
@@ -158,6 +162,42 @@ def by_stratum(results: dict, name: str) -> None:
     ax1.set_title("Par époque de construction", fontsize=10, loc="left")
     ax2.set_title("Par énergie de chauffage", fontsize=10, loc="left")
     ax1.text(-0.4, 91, "critère 90 %", ha="left", fontsize=8, color=WARN)
+    save(fig, name)
+
+
+def by_stratum_compare(new: dict, old: dict, name: str) -> None:
+    """+/-1 class agreement by period and energy, v1.0 vs v1.1 engines on the same test."""
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(9.6, 3.9), gridspec_kw={"width_ratios": [2, 1.1]}, sharey=True
+    )
+    width = 0.38
+    for ax, keys, labels, group in (
+        (ax1, PERIODS, PERIODS, "periode"),
+        (ax2, list(ENERGY_NAMES), list(ENERGY_NAMES.values()), "energie"),
+    ):
+        for results, label, color, offset in (
+            (old, "Moteur v1.0", MUTED, -width / 2),
+            (new, "Moteur v1.1", ACCENT, width / 2),
+        ):
+            values = [results["by_stratum"][group][k]["within1"] * 100 for k in keys]
+            xs = [x + offset for x in range(len(keys))]
+            ax.bar(xs, values, color=color, width=width, label=label)
+            if results is new:
+                for x, v in zip(xs, values, strict=True):
+                    ax.text(x, v + 0.8, fr(v, 0), ha="center", fontsize=7.5, color=INK)
+        ax.axhline(90, color=WARN, linewidth=1, linestyle="--")
+        ax.set_xticks(range(len(keys)), labels, rotation=40, ha="right")
+        ax.set_ylim(50, 100)
+        ax.yaxis.grid(True, color=GRID)
+        ax.set_axisbelow(True)
+    ax1.set_ylabel("Accord à ±1 classe (%)")
+    ax1.set_title("Par époque de construction", fontsize=10, loc="left")
+    ax2.set_title("Par énergie de chauffage", fontsize=10, loc="left")
+    ax1.text(-0.4, 91, "critère 90 %", ha="left", fontsize=8, color=WARN)
+    handles, labels = ax1.get_legend_handles_labels()
+    fig.legend(
+        handles, labels, frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.07)
+    )
     save(fig, name)
 
 
@@ -214,6 +254,11 @@ def iterations(name: str) -> None:
     ):
         r = load(file)
         steps.append((label, r["label_within_one_class"], r["label_exact_agreement"], kind))
+    # v1.1: single final measurement on the test v2 (DPE v2.6 only, a different sample).
+    r = load("results_v8_final_test_v2.json")
+    steps.append(
+        ("v1.1\n(test v2)", r["label_within_one_class"], r["label_exact_agreement"], "v26")
+    )
     fig, ax = plt.subplots(figsize=(8.2, 3.6))
     xs = range(len(steps))
     ax.plot(xs, [s[1] * 100 for s in steps], color=ACCENT, marker="o", label="±1 classe")
@@ -223,6 +268,7 @@ def iterations(name: str) -> None:
     first_test = next(i for i, s in enumerate(steps) if s[3] == "test")
     ax.axvspan(first_test - 0.5, len(steps) - 0.5, color=GRID, zorder=0)
     ax.text(first_test - 0.4, 95, "échantillon test", fontsize=8.5, color=INK)
+    ax.axvline(len(steps) - 1.5, color=MUTED, linewidth=0.8, linestyle="--")
     ax.text(0, 91.5, "critère ±1 : 90 %", fontsize=8, color=WARN)
     ax.text(0.3, 61.5, "critère exact : 60 %", fontsize=8, color=WARN)
     ax.set_xticks(list(xs), [s[0] for s in steps])
@@ -241,6 +287,12 @@ def main() -> None:
     by_stratum(test, "within1_by_stratum_test_v6.svg")
     by_version(load("bias_analysis_v6.json"), "bias_by_method_version_v6.svg")
     iterations("iterations.svg")
+    # v1.1 (note v4): single final measurement on the test v2, v1.0 engine for comparison.
+    final = load("results_v8_final_test_v2.json")
+    confusion(final, "confusion_test_v2_v1.1.svg", "Test v2, moteur v1.1 (n = 8 046, DPE v2.6)")
+    by_stratum_compare(
+        final, load("results_v8_v10engine_test_v2.json"), "within1_by_stratum_test_v2_v1.1.svg"
+    )
 
 
 if __name__ == "__main__":

@@ -384,6 +384,13 @@ Format : un écart = une entrée. Statut : `décidé` (au niveau du brief, pas e
   **Campagne étiquettes v4** (11 625 maisons, `results_v4_cooling.json`) : ±1 classe
   90,2 % (v3 : 90,3 %), exact 49,8 %, biais +12,9 kWhep/m² (v3 : +12,1) — quasi neutre au
   global, apples-to-apples pour les logements climatisés.
+- **Rejouée avec le moteur v1.1** (18/12/2026, `results_cooling_v2.json`, même échantillon) : le
+  coefficient solaire recalé pour l'hiver (D-06, 0,5 → 0,62) s'applique aussi aux apports
+  d'été. Besoin de froid **+47 kWh/an** en moyenne (+3 %, MAE 678), mais par compensation :
+  les zones chaudes, bien calées en v1.0, sont désormais surestimées (H2d +436 kWh sur 2 401,
+  H3 +360 sur 2 371), les autres zones restent sous-estimées (H1a-H2c −18 à −34 %). Conso EP
+  **+202 kWhep/an** (+51 %). Piste (non réglée, hors recalibration v1.1) : un coefficient
+  d'orientation et de masques propre à la saison de refroidissement, à sourcer dans le §18.5.
 - **Impact :** conso, EP, CO₂ et étiquette des logements déclarant une clim ; ~+5 kWhep/m²
   pour une clim récente en zone chaude, ~+12 pour une clim d'avant 2008.
 

@@ -1,0 +1,86 @@
+{
+ "scope": "rows with a declared cooling generator (type_generateur_froid)",
+ "skipped": 50,
+ "cooling_need_kwh": {
+  "n": 2383,
+  "bias_kwh": 46.8,
+  "mae_kwh": 677.7,
+  "mape_pct": 39.3,
+  "pred_mean_kwh": 1822.6,
+  "obs_mean_kwh": 1775.8
+ },
+ "cooling_need_by_zone": {
+  "H1a": {
+   "n": 141,
+   "bias_kwh": -110.6,
+   "mae_kwh": 205.3,
+   "mape_pct": 38.8,
+   "pred_mean_kwh": 393.4,
+   "obs_mean_kwh": 504.0
+  },
+  "H1b": {
+   "n": 197,
+   "bias_kwh": -206.9,
+   "mae_kwh": 369.0,
+   "mape_pct": 31.6,
+   "pred_mean_kwh": 745.4,
+   "obs_mean_kwh": 952.3
+  },
+  "H1c": {
+   "n": 246,
+   "bias_kwh": -221.5,
+   "mae_kwh": 489.8,
+   "mape_pct": 37.2,
+   "pred_mean_kwh": 911.2,
+   "obs_mean_kwh": 1132.6
+  },
+  "H2a": {
+   "n": 36,
+   "bias_kwh": -87.8,
+   "mae_kwh": 135.8,
+   "mape_pct": 25.4,
+   "pred_mean_kwh": 404.4,
+   "obs_mean_kwh": 492.2
+  },
+  "H2b": {
+   "n": 129,
+   "bias_kwh": -253.5,
+   "mae_kwh": 415.6,
+   "mape_pct": 30.0,
+   "pred_mean_kwh": 579.4,
+   "obs_mean_kwh": 832.9
+  },
+  "H2c": {
+   "n": 407,
+   "bias_kwh": -539.6,
+   "mae_kwh": 832.4,
+   "mape_pct": 33.9,
+   "pred_mean_kwh": 1046.7,
+   "obs_mean_kwh": 1586.3
+  },
+  "H2d": {
+   "n": 477,
+   "bias_kwh": 435.6,
+   "mae_kwh": 809.5,
+   "mape_pct": 44.5,
+   "pred_mean_kwh": 2836.8,
+   "obs_mean_kwh": 2401.2
+  },
+  "H3": {
+   "n": 750,
+   "bias_kwh": 359.9,
+   "mae_kwh": 812.6,
+   "mape_pct": 43.9,
+   "pred_mean_kwh": 2731.1,
+   "obs_mean_kwh": 2371.2
+  }
+ },
+ "cooling_consumption_ep_kwh": {
+  "n": 2383,
+  "bias_kwh": 202.4,
+  "mae_kwh": 330.2,
+  "mape_pct": 190.0,
+  "pred_mean_kwh": 599.7,
+  "obs_mean_kwh": 397.4
+ }
+}
