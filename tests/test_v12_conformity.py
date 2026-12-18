@@ -181,9 +181,10 @@ class TestMixedBoiler:
         rpn = (84 + 2 * self.LOG_PN) / 100
         assert self._final(heating, None) == pytest.approx(self._expected(rpn, 960.0, 240.0, None))
 
-    def test_wood_pellet_boiler(self) -> None:
-        # pellets 2013-2019 (age 10): Rpn = 80 + 2 log Pn ; QP0 = 0.085 Pn^0.6 kW (from 1995)
+    def test_wood_pellet_boiler_default_tank(self) -> None:
+        # pellets 2013-2019 (age 10): Rpn = 80 + 2 log Pn ; QP0 = 0.085 Pn^0.6 kW (from 1995);
+        # no volume given -> calibrated default tank of 75 l for oil/wood (plan v1.2, Q4)
         heating = HeatingSystem(HeatingGeneratorType.WOOD_BOILER, EnergyCarrier.WOOD_PELLETS, 10)
         rpn = (80 + 2 * self.LOG_PN) / 100
         qp0_w = 0.085 * 24.0**0.6 * 1000.0
-        assert self._final(heating, None) == pytest.approx(self._expected(rpn, qp0_w, 0.0, None))
+        assert self._final(heating, None) == pytest.approx(self._expected(rpn, qp0_w, 0.0, 75.0))
