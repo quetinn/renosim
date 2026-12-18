@@ -912,3 +912,22 @@ class TestV12FloorAndRegulation:
         data["dwelling_type"] = "apartment"
         data["apartment"] = {"position": "top"}
         assert run(payload(building=data))["insulation_obligations"] is None
+
+
+class TestClosuresUjn:
+    """v1.2 C1 / D-28: declared exterior protections stand for closures (Ujn)."""
+
+    def _windows(self, level: str) -> Any:
+        data = base_building_json()
+        data["summer"] = {**data.get("summer", {}), "solar_protections": level}
+        return building_from_json(data).windows
+
+    def test_levels(self) -> None:
+        full, partial, none, unknown = (
+            self._windows(x) for x in ("full", "partial", "none", "unknown")
+        )
+        assert [w.closure_delta_r_m2k_per_w for w in full] == [0.08]
+        assert [w.closure_delta_r_m2k_per_w for w in partial] == [0.08, 0.0]
+        assert sum(w.area_m2 for w in partial) == pytest.approx(full[0].area_m2)
+        assert [w.closure_delta_r_m2k_per_w for w in none] == [0.0]
+        assert [w.closure_delta_r_m2k_per_w for w in unknown] == [0.0]

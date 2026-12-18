@@ -167,6 +167,14 @@ def main() -> None:
         default=None,
         help='keep only one DPE method version (field version_dpe, e.g. "2.6")',
     )
+    parser.add_argument(
+        "--fetch-size",
+        type=int,
+        default=None,
+        help="rows requested per stratum (default: 2 x per-stratum when excluding). "
+        "sort=_rand is a FIXED pseudo-random order, so every draw reads the same rows "
+        "first: raise it when many samples were already drawn (test v3, 2026-12-18)",
+    )
     args = parser.parse_args()
 
     excluded: set[str] = set()
@@ -176,7 +184,7 @@ def main() -> None:
     print(f"excluded DPE ids: {len(excluded)}")
     sort = "_rand" if args.random else None
     # Over-fetch when excluding so each stratum can still be filled.
-    fetch_size = args.per_stratum * 2 if excluded else args.per_stratum
+    fetch_size = args.fetch_size or (args.per_stratum * 2 if excluded else args.per_stratum)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     total = 0

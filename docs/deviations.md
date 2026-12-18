@@ -411,6 +411,8 @@ Format : un écart = une entrée. Statut : `décidé` (au niveau du brief, pas e
   volets ; dispersion selon la menuiserie (bois/PVC vs alu sans rupteur) non représentée.
   Piste v1.1 : brancher la résistance additionnelle des volets (règles Th-U fascicule 3) sur
   la réponse existante, avec une itération de calibration.
+- **Mise à jour v1.2 (18/12/2026) :** Ujn est désormais calculé avec la table officielle (§3.3.3).
+  Le Uw médian par vitrage reste ; les fermetures font l'objet de D-28.
 
 ## D-22 — Chaudière bois évaluée comme un poêle à granulés — LEVÉ (27/11/2026, branche v1.1)
 
@@ -552,3 +554,37 @@ Format : un écart = une entrée. Statut : `décidé` (au niveau du brief, pas e
 *Les choix de mapping de la validation (M-1 à M-11, dont le coefficient Ue des planchers sur
 terre-plein, l'inertie ADEME, la reconstruction appartement et les entrées confort d'été /
 refroidissement) sont documentés dans `validation/mapping.py` et la note de validation.*
+
+## D-28 — Volets et ECS : conformité v1.2 et valeurs par défaut calées (18/12/2026, branche v1.2)
+
+- **Statut :** codé (`envelope.ujn_w_per_m2k`, `systems.dhw_consumption`,
+  `tables/u_values_default.json` `ujn`, `tables/system_efficiencies.json` `dhw` et
+  `boiler_standby_losses`, `tables/conventions.json` `dhw_defaults`). Protocole :
+  `docs/plan_validation_v1.2.md`.
+- **Conforme à la 3CL (sans paramètre libre) :**
+  - Ujn lu dans la table officielle Ujn(Uw, ΔR), interpolée sur Uw (§3.3.3).
+  - ECS par PAC double service : Iecs = 1/(Rd·COP), avec les COP de la table §14.2.
+  - Ballons électriques : Cr selon le type, la catégorie et le volume ; numérateur 1,08 pour la
+    catégorie C (§11.6.2-11.6.3) ; chauffe-eau électrique instantané sans pertes de stockage.
+  - Production mixte par chaudière gaz, fioul ou bois : formule §14.1.2, avec Rpn, QP0 et
+    veilleuse des tables par défaut (§13.2.2) et des pertes de ballon de 67 662·V^0,55 Wh.
+- **Écarts :**
+  - Le type de fermeture est inconnu (ni l'ADEME ni le formulaire ne le donnent) : ΔR = 0,08,
+    la colonne la plus faible de la table, calée sur les déperditions des baies (plan, Q1).
+    - Côté validation, la réponse « toutes les baies S/E/O protégées » vaut fermetures sur toutes
+      les fenêtres ; sinon aucune.
+    - Côté app : « sur toutes les fenêtres » vaut fermetures partout, « sur une partie » sur la
+      moitié de la surface ; aucune fermeture si la réponse est « non » ou « je ne sais pas ».
+    - Le geste « protections solaires » (brise-soleil, stores) reste sans effet en hiver.
+  - Volumes de ballon inconnus, calés sur l'ECS publiée par les DPE de la calibration (Q2 à Q4) :
+    200 l pour un ballon électrique, pas de ballon derrière une chaudière gaz, 75 l derrière une
+    chaudière fioul ou bois.
+  - Puissance nominale des chaudières : 24 kW par défaut, comme pour le chauffage (D-08). Les
+    chaudières à partir de 2016 sont supposées avec ventilateur (E = 1,75, F = −0,55). Une
+    veilleuse est supposée présente chaque fois que la table en donne une puissance.
+  - Les accumulateurs gaz (§14.1.3) sont traités comme des chauffe-eau gaz : 22 logements sur
+    11 135 dans la calibration.
+  - Les autres productions couplées (effet Joule, réseau de chaleur, poêles) gardent le
+    traitement v1.1 : Rg du chauffage et Rs d'un ballon électrique.
+- **Impact mesuré (calibration v3 puis test v2) :** voir `docs/plan_validation_v1.2.md` §7-8.
+

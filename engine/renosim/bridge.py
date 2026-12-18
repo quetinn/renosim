@@ -89,6 +89,7 @@ from renosim.economics import (
 )
 from renosim.envelope import (
     DEFAULT_CEILING_HEIGHT_M,
+    DEFAULT_CLOSURE_DELTA_R,
     default_insulation_layout,
     default_u_values,
     ground_floor_b,
@@ -517,12 +518,8 @@ def building_from_json(data: Mapping[str, Any]) -> Building:
             u_value_w_per_m2k=floor_u,
             unheated_space_reduction_coefficient=floor_b,
         ),
-        windows=(
-            Window(
-                area_m2=window_area,
-                u_value_w_per_m2k=float(win["u_w_per_m2k"]),
-                solar_factor=float(win["solar_factor"]),
-            ),
+        windows=_windows_with_closures(
+            window_area, float(win["u_w_per_m2k"]), float(win["solar_factor"]), solar_protections
         ),
         heating_system=heating,
         heating_backup=heating_backup,
@@ -691,6 +688,31 @@ def _result_to_json(
             "total_w_per_k": env.gv_w_per_k,
         },
     }
+
+
+def _windows_with_closures(
+    area_m2: float, uw_w_per_m2k: float, solar_factor: float, protections: SolarProtectionLevel
+) -> tuple[Window, ...]:
+    """Windows with their closures for Ujn (3CL §3.3.3, v1.2 C1, D-28).
+
+    The exterior protections declared for summer comfort stand for closures
+    of unknown type (default delta R): on every window ("full"), on half of
+    the window area ("partial"), none otherwise ("none", "unknown").
+    """
+
+    def window(area: float, delta_r: float) -> Window:
+        return Window(
+            area_m2=area,
+            u_value_w_per_m2k=uw_w_per_m2k,
+            solar_factor=solar_factor,
+            closure_delta_r_m2k_per_w=delta_r,
+        )
+
+    if protections is SolarProtectionLevel.FULL:
+        return (window(area_m2, DEFAULT_CLOSURE_DELTA_R),)
+    if protections is SolarProtectionLevel.PARTIAL:
+        return (window(area_m2 / 2, DEFAULT_CLOSURE_DELTA_R), window(area_m2 / 2, 0.0))
+    return (window(area_m2, 0.0),)
 
 
 def _regulatory_check_to_json(check: RegulatoryCheck) -> dict[str, Any]:
