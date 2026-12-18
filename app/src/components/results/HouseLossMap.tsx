@@ -23,7 +23,7 @@ function heatColor(share: number, maxShare: number): string {
 
 /**
  * Interactive cross-section of the house (#13): each zone is colored by its
- * share of the heat-loss coefficient GV and, when a V1 renovation measure
+ * share of the heat-loss coefficient GV and, when a renovation measure
  * matches, clicking toggles that measure for the scenarios screen.
  */
 export function HouseLossMap({ envelope }: { envelope: EnvelopeBreakdown }) {
@@ -58,8 +58,8 @@ export function HouseLossMap({ envelope }: { envelope: EnvelopeBreakdown }) {
       key: "floor",
       label: "Plancher",
       share: pct(envelope.floor_w_per_k),
-      measure: null,
-      hint: "pas de geste plancher bas en V1",
+      measure: "floor_insulation",
+      hint: "cliquer pour isoler le plancher bas",
     },
     air: {
       key: "air",

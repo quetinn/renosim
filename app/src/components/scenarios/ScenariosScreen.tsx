@@ -10,6 +10,7 @@ import {
   Blinds,
   Home,
   Info,
+  Layers,
   Leaf,
   Lightbulb,
   Loader2,
@@ -23,7 +24,9 @@ import {
   BUNDLE_LABELS,
   GLAZING_LABELS,
   INSULATION_MATERIAL_LABELS,
+  INSULATION_OBLIGATION_TEXTS,
   MEASURE_LABELS,
+  REGULATORY_ELEMENT_LABELS,
   SUMMER_COMFORT_LEVEL_LABELS,
   VENTILATION_LABELS,
 } from "../../i18n/fr";
@@ -32,6 +35,7 @@ import { useAppState } from "../../state/AppState";
 import type {
   HeatPumpSizing,
   InsulationMaterial,
+  InsulationObligation,
   MeasurePreview,
   MeasureType,
   ScenarioOutput,
@@ -54,6 +58,7 @@ import { LabelTargets } from "./LabelTargets";
 const MEASURE_ICONS: Record<MeasureType, ReactNode> = {
   roof_insulation: <Home size={20} aria-hidden />,
   wall_insulation: <BrickWall size={20} aria-hidden />,
+  floor_insulation: <Layers size={20} aria-hidden />,
   window_replacement: <Blinds size={20} aria-hidden />,
   heating_replacement: <Flame size={20} aria-hidden />,
   dhw_upgrade: <Droplets size={20} aria-hidden />,
@@ -64,6 +69,7 @@ const MEASURE_ICONS: Record<MeasureType, ReactNode> = {
 const CARD_ORDER: MeasureType[] = [
   "roof_insulation",
   "wall_insulation",
+  "floor_insulation",
   "window_replacement",
   "heating_replacement",
   "dhw_upgrade",
@@ -80,6 +86,7 @@ function scenarioTitle(id: string): string {
 const SHORT_TITLES: Record<string, string> = {
   roof_insulation: "Combles",
   wall_insulation: "Murs",
+  floor_insulation: "Plancher",
   window_replacement: "Fenêtres",
   heating_replacement: "Chauffage",
   dhw_upgrade: "Eau chaude",
@@ -382,30 +389,33 @@ export function ScenariosScreen() {
                         </select>
                       </label>
                     )}
-                    {(type === "roof_insulation" || type === "wall_insulation") && (
+                    {isInsulationMeasure(type) && (
                       <InsulationParams
-                        material={
-                          type === "roof_insulation" ? params.roofMaterial : params.wallMaterial
-                        }
-                        thicknessCm={
-                          type === "roof_insulation"
-                            ? params.roofThicknessCm
-                            : params.wallThicknessCm
-                        }
+                        material={params[INSULATION_PARAM_KEYS[type].material]}
+                        thicknessCm={params[INSULATION_PARAM_KEYS[type].thickness]}
                         onMaterial={(m) =>
-                          updateParams(
-                            type === "roof_insulation" ? { roofMaterial: m } : { wallMaterial: m },
-                          )
+                          updateParams({ [INSULATION_PARAM_KEYS[type].material]: m })
                         }
                         onThickness={(t) =>
-                          updateParams(
-                            type === "roof_insulation"
-                              ? { roofThicknessCm: t }
-                              : { wallThicknessCm: t },
-                          )
+                          updateParams({ [INSULATION_PARAM_KEYS[type].thickness]: t })
                         }
                       />
                     )}
+                    <RegulatoryNotice
+                      scenario={scenarios.find((s) => s.id === type)}
+                      type={type}
+                    />
+                    {(type === "wall_insulation" || type === "roof_insulation") &&
+                      output.insulation_obligations && (
+                        <ObligationNotice
+                          element={type === "wall_insulation" ? "wall" : "roof"}
+                          obligation={
+                            output.insulation_obligations[
+                              type === "wall_insulation" ? "wall" : "roof"
+                            ]
+                          }
+                        />
+                      )}
                     {type === "dhw_upgrade" && (
                       <p className="text-xs text-ink-faint">
                         Remplace l'eau chaude actuelle par un chauffe-eau thermodynamique.
@@ -616,6 +626,75 @@ export function ScenariosScreen() {
 }
 
 /** Insulation card parameters: material dropdown + thickness, with a live R preview. */
+type InsulationMeasure = "roof_insulation" | "wall_insulation" | "floor_insulation";
+
+const INSULATION_PARAM_KEYS: Record<
+  InsulationMeasure,
+  {
+    material: "roofMaterial" | "wallMaterial" | "floorMaterial";
+    thickness: "roofThicknessCm" | "wallThicknessCm" | "floorThicknessCm";
+  }
+> = {
+  roof_insulation: { material: "roofMaterial", thickness: "roofThicknessCm" },
+  wall_insulation: { material: "wallMaterial", thickness: "wallThicknessCm" },
+  floor_insulation: { material: "floorMaterial", thickness: "floorThicknessCm" },
+};
+
+function isInsulationMeasure(type: MeasureType): type is InsulationMeasure {
+  return type in INSULATION_PARAM_KEYS;
+}
+
+const formatR = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+
+/**
+ * « RT existante » alert (v1.2): shown when the active measure stays below the
+ * regulatory minimum performance of the element; the engine does the check.
+ */
+function RegulatoryNotice({
+  scenario,
+  type,
+}: {
+  scenario: ScenarioOutput | undefined;
+  type: MeasureType;
+}) {
+  const check = scenario?.regulatory_checks?.[type];
+  if (!check || check.compliant) return null;
+  const element = REGULATORY_ELEMENT_LABELS[check.element];
+  return (
+    <p className="mt-2 flex gap-1.5 text-xs text-amber-deep">
+      <TriangleAlert size={14} className="mt-px shrink-0" aria-hidden />
+      <span>
+        {check.quantity === "uw"
+          ? `En dessous du minimum réglementaire ${element} (Uw ≤ ${formatR(check.required)} W/m²·K).`
+          : `En dessous du minimum réglementaire ${element} dans votre zone (R ≥ ${formatR(check.required)} m²·K/W) : visez au moins ce niveau, exigé pour des travaux d'isolation.`}
+      </span>
+    </p>
+  );
+}
+
+/** Information on the obligation to insulate when renovating a façade or a roof (v1.2). */
+function ObligationNotice({
+  element,
+  obligation,
+}: {
+  element: "wall" | "roof";
+  obligation: InsulationObligation;
+}) {
+  const t = INSULATION_OBLIGATION_TEXTS;
+  const reasons = obligation.reasons.map((r) => t.reasons[r]).join(", ");
+  return (
+    <p className="mt-2 flex gap-1.5 text-xs text-ink-faint">
+      <Info size={14} className="mt-px shrink-0" aria-hidden />
+      <span>
+        {t.trigger[element]}, {t.status[obligation.status]}
+        {reasons ? ` (${reasons})` : ""}.
+        {obligation.status === "concerned" && ` ${t.exemptions}`}
+        <span className="mt-0.5 block">{t.source}</span>
+      </span>
+    </p>
+  );
+}
+
 function InsulationParams({
   material,
   thicknessCm,

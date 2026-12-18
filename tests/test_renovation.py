@@ -274,3 +274,92 @@ def test_insulation_measures_update_thermal_bridge_layouts() -> None:
     assert tb.roof_insulation is InsulationLayout.ITE
     assert envelope_heat_loss(after).gv_w_per_k < envelope_heat_loss(base).gv_w_per_k
     assert simulate(after).needs.heating_kwh < simulate(base).needs.heating_kwh
+
+
+class TestFloorInsulation:
+    """Ground-floor insulation (v1.2): U' = 1/(1/U + dR), b re-derived from Ue."""
+
+    def test_default_r3_on_outside_floor(self) -> None:
+        # house_1970: Upb = 2.0, b = 1 (no ground-floor type) -> U' = 1/(0.5 + 3) = 0.285714
+        from renosim.renovation import FloorInsulation
+
+        base = house_1970_oil_uninsulated()
+        after = FloorInsulation().apply(base)
+        assert after.floor.u_value_w_per_m2k == pytest.approx(1.0 / 3.5)
+        assert after.floor.unheated_space_reduction_coefficient == pytest.approx(1.0)
+        assert after.walls == base.walls and after.roof == base.roof
+
+    def test_ground_floor_b_follows_the_new_upb(self) -> None:
+        # M-7 Ue table (vide sanitaire / unknown), row 2S/P = 5:
+        # before: Upb = 2.0 -> Ue = 0.36 + 0.02*(2.0-1.43)/(3.33-1.43) = 0.366 -> b = 0.183
+        # after:  Upb = 0.285714 < 0.31 (last column) -> Ue = 0.25 -> b = 0.25/0.285714 = 0.875
+        from dataclasses import replace
+
+        from renosim.renovation import FloorInsulation
+
+        base = replace(
+            house_1970_oil_uninsulated(),
+            ground_floor_type="unknown",
+            floor=replace(
+                house_1970_oil_uninsulated().floor,
+                unheated_space_reduction_coefficient=0.366 / 2.0,
+            ),
+        )
+        after = FloorInsulation().apply(base)
+        floor = after.floor
+        assert floor.unheated_space_reduction_coefficient == pytest.approx(0.875)
+        # Losses per m2 drop from Ue 0.366 to 0.25 W/(m2.K)
+        assert floor.u_value_w_per_m2k * floor.unheated_space_reduction_coefficient == (
+            pytest.approx(0.25)
+        )
+
+    def test_floor_over_unheated_room_keeps_flat_b(self) -> None:
+        from dataclasses import replace
+
+        from renosim.renovation import FloorInsulation
+
+        base = replace(
+            house_1970_oil_uninsulated(),
+            ground_floor_type="local_non_chauffe",
+            floor=replace(
+                house_1970_oil_uninsulated().floor, unheated_space_reduction_coefficient=0.8
+            ),
+        )
+        after = FloorInsulation(2.0).apply(base)
+        assert after.floor.u_value_w_per_m2k == pytest.approx(1.0 / (0.5 + 2.0))
+        assert after.floor.unheated_space_reduction_coefficient == pytest.approx(0.8)
+
+    def test_bridges_unchanged_and_needs_drop_with_bridges(self) -> None:
+        # D-26: an ITE floor layout would raise k_pb from 0.39 to 0.80 W/(m.K)
+        # (+16.4 W/K over 40 m) against a surface gain of 0.116 x 100 = 11.6 W/K
+        # on a ground-buffered floor: the bridges are left unchanged instead.
+        from dataclasses import replace
+
+        from renosim.models import InsulationLayout, ThermalBridgeInputs
+        from renosim.renovation import FloorInsulation
+
+        base = replace(
+            house_1970_oil_uninsulated(),
+            ground_floor_type="unknown",
+            floor=replace(
+                house_1970_oil_uninsulated().floor,
+                unheated_space_reduction_coefficient=0.366 / 2.0,
+            ),
+            thermal_bridge_inputs=ThermalBridgeInputs(
+                exposed_perimeter_m=40.0,
+                levels=2,
+                window_area_m2=15.0,
+                wall_insulation=InsulationLayout.NONE,
+                floor_insulation=InsulationLayout.NONE,
+                roof_insulation=InsulationLayout.NONE,
+            ),
+        )
+        after = FloorInsulation().apply(base)
+        assert after.thermal_bridge_inputs == base.thermal_bridge_inputs
+        assert _heating_needs(after) < _heating_needs(base)
+
+    def test_floor_insulation_reduces_needs(self) -> None:
+        from renosim.renovation import FloorInsulation
+
+        base = house_1970_oil_uninsulated()
+        assert _heating_needs(FloorInsulation().apply(base)) < _heating_needs(base)

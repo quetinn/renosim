@@ -207,6 +207,12 @@ export type MeasureInput =
       material?: InsulationMaterial;
       thickness_cm?: number;
     }
+  | {
+      type: "floor_insulation";
+      added_r_m2k_per_w?: number;
+      material?: InsulationMaterial;
+      thickness_cm?: number;
+    }
   | { type: "window_replacement"; glazing?: Glazing }
   | { type: "ventilation_upgrade"; new_type?: VentilationType }
   | { type: "heating_replacement"; new_generator?: HeatingGeneratorType }
@@ -226,7 +232,7 @@ export interface SimulationPayload {
   building: BuildingInput;
   occupancy: OccupancyInput;
   scenarios: ScenarioInput[];
-  /** Opt-in label-target search (63 extra simulations engine-side, backlog #8). */
+  /** Opt-in label-target search (127 extra simulations engine-side, backlog #8). */
   label_targets?: { measures?: MeasureInput[] };
 }
 
@@ -306,6 +312,37 @@ export interface ScenarioOutput {
   summer_comfort_after: SummerComfortOutput;
   /** Null unless the scenario installs a new air-to-water heat pump. */
   heat_pump_sizing: HeatPumpSizing | null;
+  /** RT existante checks of the scenario's envelope measures, by measure type (v1.2). */
+  regulatory_checks: Partial<Record<MeasureType, RegulatoryCheck>>;
+}
+
+/** Comparison of an envelope measure with the RT existante minimum (v1.2). */
+export interface RegulatoryCheck {
+  element: "wall" | "roof" | "floor" | "window";
+  /** "added_r": R added (m²·K/W) ≥ required; "uw": Uw (W/m²·K) ≤ required. */
+  quantity: "added_r" | "uw";
+  value: number;
+  required: number;
+  compliant: boolean;
+}
+
+export type InsulationObligationStatus =
+  | "concerned"
+  | "not_concerned"
+  | "presumed_exempt"
+  | "depends_on_material";
+
+export type InsulationObligationReason =
+  | "built_after_2001"
+  | "insulated_after_2008"
+  | "existing_r_sufficient"
+  | "wall_material_excluded"
+  | "small_building";
+
+/** Obligation to insulate on façade renovation / re-roofing (CCH R.173-4, v1.2). */
+export interface InsulationObligation {
+  status: InsulationObligationStatus;
+  reasons: InsulationObligationReason[];
 }
 
 /** Standalone conventional preview of one measure on the current building. */
@@ -356,6 +393,8 @@ export interface SimulationOutput {
     cooling_need_kwh: number;
     cooling_need_kwh_m2: number;
   };
+  /** Houses only (null for apartments: façade and roof are common parts). */
+  insulation_obligations: { wall: InsulationObligation; roof: InsulationObligation } | null;
   scenarios: ScenarioOutput[];
   measure_costs: Record<MeasureType, { low_eur: number; high_eur: number }>;
   measure_previews: Record<MeasureType, MeasurePreview>;

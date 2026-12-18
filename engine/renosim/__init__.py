@@ -25,6 +25,7 @@ from renosim.occupancy import CONVENTIONAL, OccupancyScenario
 from renosim.renovation import (
     ALL_MEASURE_FACTORIES,
     DHWUpgrade,
+    FloorInsulation,
     HeatingReplacement,
     RenovationMeasure,
     RoofInsulation,
@@ -42,7 +43,7 @@ from renosim.summer_comfort import (
     assess_summer_comfort,
 )
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 #: Version of the JSON input/output schema exchanged with the front end.
 #: Bumped on any breaking change to the interface (CLAUDE.md §3.2).
@@ -60,6 +61,7 @@ __all__ = [
     "DHWSystem",
     "DHWUpgrade",
     "EnergyCarrier",
+    "FloorInsulation",
     "HeatingGeneratorType",
     "HeatingReplacement",
     "HeatingSystem",

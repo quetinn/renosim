@@ -74,9 +74,13 @@ les versions de méthode) dans la [note de validation](validation/report/note_va
   traités logement par logement (modèle plus simple, validé séparément).
 - **Deux modes** : conventionnel (scénario réglementaire, qui donne l'étiquette) et personnalisé
   (consigne, occupants, prix : agit sur les kWh, les euros et le CO₂, jamais sur l'étiquette).
-- **Sept gestes** : isolation des combles, des murs, fenêtres, chauffage (PAC air-eau,
-  chaudière gaz à condensation, poêle à granulés), eau chaude (chauffe-eau thermodynamique ou
-  couplage), ventilation (hygroréglable, double flux), protections solaires pour l'été.
+- **Huit gestes** : isolation des combles, des murs, du plancher bas, fenêtres, chauffage (PAC
+  air-eau, chaudière gaz à condensation, poêle à granulés), eau chaude (chauffe-eau
+  thermodynamique ou couplage), ventilation (hygroréglable, double flux), protections solaires
+  pour l'été.
+- **Repères réglementaires** : alerte quand une isolation ou des fenêtres restent sous les
+  performances minimales exigées pour des travaux, et rappel de l'obligation d'isoler lors d'un
+  ravalement ou d'une réfection de toiture (avec les cas où elle ne s'applique pas).
 - **Bouquets** : trois bouquets types et des combinaisons libres, recalculés dans l'ordre
   enveloppe puis systèmes ; l'interface montre pourquoi les économies **ne s'additionnent pas**.
 - **Viser une étiquette** : recherche du bouquet le moins cher qui atteint une classe donnée.
@@ -167,8 +171,7 @@ quarto render validation/report
       seule recalibration selon le protocole annoncé
 
 **Prochaines étapes** : volets en hiver (Ujn), ECS des PAC et appoint des PAC, choix ITE/ITI dans
-le geste murs, geste « plancher bas », alertes sur les performances minimales de la
-réglementation thermique des bâtiments existants, analyse du chauffage électrique.
+le geste murs, analyse du chauffage électrique.
 
 **Plus tard** : étiquette probabiliste (Monte-Carlo sur les entrées inconnues), carbone gris des
 travaux, parcours par étapes de type audit réglementaire, validation contre des consommations

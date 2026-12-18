@@ -115,3 +115,14 @@ def test_heat_pump_sizing_against_the_cost_reference_power() -> None:
     assert heat_pump_sizing(base, apply_measures(base, [WallInsulation()])) is None
     condensing = HeatingReplacement(new_generator=HeatingGeneratorType.CONDENSING_BOILER)
     assert heat_pump_sizing(base, apply_measures(base, [condensing])) is None
+
+
+def test_floor_insulation_cost_per_floor_m2() -> None:
+    # Trelo 2023 interquartile 23-100 EUR/m2 (works 2022-2023), BT01 139.1 / 127.95
+    # over the 100 m2 floor: low = 23 x 100 x 1.087143 = 2500.4 ; high = 10 871.4
+    from renosim.renovation import FloorInsulation
+
+    low, high = measure_cost_range(house_1970_oil_uninsulated(), FloorInsulation())
+    assert low == pytest.approx(23 * 100 * 139.1 / 127.95)
+    assert high == pytest.approx(100 * 100 * 139.1 / 127.95)
+    assert low == pytest.approx(2500.4, abs=0.1)

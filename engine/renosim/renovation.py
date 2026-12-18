@@ -1,6 +1,7 @@
 """Renovation measures: immutable Building -> Building transformations.
 
-Each of the six V1 measures (CLAUDE.md §2.1) is a frozen dataclass with an
+Each measure — the six V1 measures of CLAUDE.md §2.1, the ground-floor
+insulation added in v1.2 and the summer-only solar protections — is a frozen dataclass with an
 ``apply`` method returning a NEW :class:`Building`. Bundles are applied in the
 canonical order envelope -> ventilation -> systems (§4.3): the new heating
 system is thus evaluated on the post-insulation building. Savings of a bundle
@@ -14,6 +15,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from renosim.envelope import ground_floor_b
 from renosim.models import (
     Building,
     DHWGeneratorType,
@@ -39,6 +41,11 @@ DEFAULT_ROOF_ADDED_R = float(
 )
 DEFAULT_WALL_ADDED_R = float(
     load_table("conventions")["renovation_defaults"]["wall_added_r_m2k_per_w"]["value"]
+)
+#: Default added resistance of the ground-floor measure (m2.K/W): the RT
+#: existante minimum in zones H1/H2 (tables/conventions.json, v1.2).
+DEFAULT_FLOOR_ADDED_R = float(
+    load_table("conventions")["renovation_defaults"]["floor_added_r_m2k_per_w"]["value"]
 )
 
 #: Carrier implied by each replacement generator type.
@@ -162,6 +169,43 @@ class RoofInsulation:
             roof_insulated=True,
             thermal_bridge_inputs=bridges,
         )
+
+
+@dataclass(frozen=True, slots=True)
+class FloorInsulation:
+    """Ground-floor (plancher bas) insulation, added in v1.2.
+
+    The floor U becomes U' = 1/(1/U + delta_R). When the floor's b coefficient
+    comes from the 3CL ground tables (``Building.ground_floor_type`` set), b
+    is re-derived from U' so that the losses follow the official Ue of the
+    insulated floor (b x U' = Ue(U')); otherwise b is kept.
+
+    The thermal bridges are left unchanged (deviation D-26): the usual
+    technique, insulation under the slab, is the 3CL ITE floor layout, whose
+    floor/wall coefficient k_pb (0.64-0.80 W/(m.K), §3.4.1) exceeds the
+    uninsulated one (0.31-0.49); on a ground-buffered floor (Ue) this extra
+    bridge outweighs the surface gain and the measure would increase the need,
+    against the CLAUDE.md §7.1 invariant. The junction treatment (insulation
+    return, thermal breaks) that avoids it in practice is not modelled.
+
+    Parameters
+    ----------
+    added_r_m2k_per_w
+        Added thermal resistance in m2.K/W (default 3, RT existante minimum
+        in H1/H2).
+    """
+
+    added_r_m2k_per_w: float = DEFAULT_FLOOR_ADDED_R
+    order: int = 0
+    cost_key: str = "floor_insulation"
+
+    def apply(self, building: Building) -> Building:
+        floor = _insulate(building.floor, self.added_r_m2k_per_w)
+        floor_type = building.ground_floor_type
+        if floor_type is not None and floor_type != "local_non_chauffe":
+            b = ground_floor_b(floor.u_value_w_per_m2k, floor_type, building.construction_period)
+            floor = replace(floor, unheated_space_reduction_coefficient=b)
+        return replace(building, floor=floor)
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,11 +352,13 @@ class DHWUpgrade:
 
 
 #: Factories producing one default-parameter instance of each measure (the six
-#: V1 energy measures plus the summer-only solar protections, #16 brique 3),
+#: V1 energy measures, the v1.2 ground-floor insulation and the summer-only
+#: solar protections, #16 brique 3),
 #: used by invariant tests and by the app's measure cards.
 ALL_MEASURE_FACTORIES: tuple[Callable[[], RenovationMeasure], ...] = (
     WallInsulation,
     RoofInsulation,
+    FloorInsulation,
     WindowReplacement,
     VentilationUpgrade,
     HeatingReplacement,

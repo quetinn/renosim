@@ -68,6 +68,8 @@ def measure_cost_range(building: Building, measure: RenovationMeasure) -> tuple[
         area = sum(w.area_m2 for w in building.walls)
     elif unit == "eur_per_m2_roof":
         area = building.roof.area_m2
+    elif unit == "eur_per_m2_floor":
+        area = building.floor.area_m2
     elif unit == "eur_per_m2_window":
         area = sum(w.area_m2 for w in building.windows)
     elif unit == "eur_lump_sum":

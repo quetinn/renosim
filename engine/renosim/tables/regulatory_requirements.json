@@ -1,0 +1,73 @@
+{
+  "_meta": {
+    "description": "Regulatory minimum performances of renovation works on existing buildings (« RT existante élément par élément ») and the triggers and presumed exemptions of the insulation obligation for façade renovation and re-roofing. Information only: the engine flags a measure below the minimum and explains the obligation; it never computes aids (CLAUDE.md §2.2).",
+    "source": "ADEME, « Les exigences réglementaires pour les travaux de rénovation », fiche réf. 012151, juillet 2023 (valeurs applicables au 1er janvier 2023 : arrêté du 3 mai 2007 relatif aux caractéristiques thermiques et à la performance énergétique des bâtiments existants, modifié par l'arrêté du 22 mars 2017) ; ADEME, « Ravalement, réfection de toiture, aménagement : les travaux d'isolation », fiche réf. 012152, avril 2026 (décrets n° 2016-711 du 30 mai 2016 et n° 2017-919 du 9 mai 2017, articles R.173-4 à R.173-6 du CCH, en vigueur depuis le 1er janvier 2017). Documents fournis par l'auteur (data/sources/, non versionné).",
+    "date": "2026-12-18"
+  },
+  "minimum_r": {
+    "description": "Minimum thermal resistance R (m2.K/W) of the insulation installed, per element and climate column. Columns: 'h1'; 'h2' (zone H2, and zone H3 above 800 m); 'h3_below_800m'. The fiche's R are those of the insulated wall ('paroi'); the engine compares the measure's ADDED R (conservative: the existing wall's own resistance is ignored, deviation D-27).",
+    "elements": {
+      "wall": {
+        "label_fr": "Murs en contact avec l'extérieur ou rampants de toiture de pente > 60°",
+        "h1": 3.2,
+        "h2": 3.2,
+        "h3_below_800m": 2.2
+      },
+      "floor": {
+        "label_fr": "Planchers bas donnant sur l'extérieur ou sur un local non chauffé",
+        "h1": 3.0,
+        "h2": 3.0,
+        "h3_below_800m": 2.1,
+        "note": "R >= 2,1 admis partout si la hauteur sous plafond est limitée (renvoi de la fiche) ; non modélisé."
+      },
+      "roof": {
+        "label_fr": "Planchers de combles perdus",
+        "h1": 5.2,
+        "h2": 5.2,
+        "h3_below_800m": 5.2,
+        "note": "Valeur des combles perdus, cas usuel du geste combles/toiture. Rampants de pente < 60° : 5,2 / 4,5 / 4 ; toitures terrasses : 4,5 / 4,3 / 4 (fiche 012151)."
+      }
+    }
+  },
+  "windows": {
+    "max_uw_w_per_m2k": 1.9,
+    "label_fr": "Fenêtres et portes-fenêtres de surface > 0,5 m² : Uw <= 1,9 W/(m².K) (la résistance additionnelle d'une fermeture peut être prise en compte)."
+  },
+  "insulation_obligation": {
+    "description": "Obligation to insulate when renovating more than half of a façade (re-rendering, re-cladding) or re-roofing more than half of a roof, unless an exemption applies (CCH R.173-4 to R.173-6). The engine reports a status per element with reason codes; the triggering share is a condition of the works, stated in the message.",
+    "triggering_share": 0.5,
+    "min_surface_m2": 50,
+    "min_surface_note": "Bâtiments de moins de 50 m² exclus (surface de plancher ; approchée ici par la surface habitable).",
+    "wall_materials_concerned": [
+      "solid_brick",
+      "solid_brick_double_air_gap",
+      "hollow_brick",
+      "solid_concrete_block",
+      "hollow_concrete_block",
+      "poured_concrete"
+    ],
+    "wall_materials_concerned_note": "Façades constituées à plus de 50 % de terre cuite, de béton, de ciment ou de métal.",
+    "wall_materials_excluded": [
+      "stone",
+      "rammed_earth",
+      "timber_frame",
+      "log_wall"
+    ],
+    "wall_materials_excluded_note": "Pierre, terre crue, pisé, bois (et enduits à la chaux) ne sont pas concernés.",
+    "presumed_exempt": {
+      "description": "Cases in which the payback time is deemed above 10 years without calculation (economic exemption).",
+      "built_after_period": "2001",
+      "periods_after_2001": [
+        "2001_2005",
+        "2006_2012",
+        "after_2013"
+      ],
+      "insulated_after_year": 2008,
+      "existing_r_m2k_per_w": {
+        "wall": 2.3,
+        "wall_h3": 2.0,
+        "roof": 2.5
+      }
+    }
+  }
+}

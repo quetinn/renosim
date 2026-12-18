@@ -205,7 +205,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [activeMeasures, setActiveMeasures] = useState<ReadonlySet<MeasureType>>(
     new Set(PERSISTED?.activeMeasures ?? []),
   );
-  const [params, setParams] = useState<MeasureParams>(PERSISTED?.params ?? DEFAULT_MEASURE_PARAMS);
+  const [params, setParams] = useState<MeasureParams>({
+    // Merge so that params saved by an older version gain the new keys (v1.2 floor).
+    ...DEFAULT_MEASURE_PARAMS,
+    ...PERSISTED?.params,
+  });
   const [vintage, setVintage] = useState<VintageChoice>(PERSISTED?.vintage ?? "current");
   const [output, setOutput] = useState<SimulationOutput | null>(null);
   const [simulationError, setSimulationError] = useState<string | null>(null);

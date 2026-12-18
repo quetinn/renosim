@@ -464,6 +464,12 @@ Format : un écart = une entrée. Statut : `décidé` (au niveau du brief, pas e
 - **Impact :** aucun sur les consommations ni sur la validation (campagne v6 rejouée à
   l'identique). Reste à faire en v1.1, avec la recalibration : part de l'appoint quand
   `Pnc` dépasse la puissance installée, coût selon la puissance si une source le permet.
+- **Recherche du 18/12/2026 (v1.2) :** aucune source publique de coût par tranche de puissance.
+  L'enquête Trelo 2023 de l'ONRE (décembre 2026) ne donne que des médianes par type d'équipement
+  (PAC air-eau 15 000 €, 90 % au-dessus de 10 000 €), cohérentes avec la fourchette affichée et
+  ajoutées comme recoupement dans `renovation_costs.json`. Le seul jeu « coût au kW » trouvé
+  (devis d'un acteur privé publiés sur data.gouv.fr, environ 150 devis) est jugé trop fragile.
+  Le coût reste non extrapolé au kW.
 
 ## D-24 — Appoint bois : part forfaitaire de 25 % (27/11/2026, branche v1.1)
 
@@ -496,6 +502,50 @@ Format : un écart = une entrée. Statut : `décidé` (au niveau du brief, pas e
   alvéolaire, mur sandwich, ossature bois isolée (cas où l'isolation est connue).
 - **Sans réponse :** U = 2,0 (choix M-6, inchangé). La base ADEME ne donne pas le matériau : la
   validation n'est pas concernée ; seul le parcours utilisateur gagne en précision (audit §4.6).
+
+## D-26 — Geste plancher bas : ponts thermiques inchangés (18/12/2026, branche v1.2)
+
+- **Statut :** codé (`renovation.FloorInsulation`, `envelope.ground_floor_b`, champ
+  `Building.ground_floor_type`).
+- **3CL officielle :** le plancher isolé reçoit son nouveau Upb, puis Ue par les tables du sol
+  (§3.2.2) ; la liaison plancher bas/mur prend le k_pb de la nouvelle disposition (§3.4.1).
+- **RénoSim :** U' = 1/(1/U + ΔR) ; quand b vient des tables du sol (maison, appartement en
+  rez-de-chaussée), b est recalculé pour que b·U' = Ue(U') ; plancher sur local non chauffé :
+  b forfaitaire conservé ; plancher mitoyen d'un logement chauffé : b = 0, le geste est sans
+  effet. **La disposition du plancher dans les ponts thermiques n'est pas modifiée.** L'isolation
+  par-dessous (cas courant en rénovation) est la disposition « ITE » de la méthode, dont le k_pb
+  vaut 0,64 à 0,80 W/(m·K) contre 0,31 à 0,49 sans isolation. Sur une maison type (périmètre
+  40 m, plancher de 100 m² sur vide sanitaire), le pont thermique augmenterait de 16 W/K pour un
+  gain de 12 W/K sur le plancher, déjà amorti par le sol (Ue) : le geste ferait augmenter les
+  besoins, contre l'invariant du brief (§7.1). En pratique, le traitement de la jonction (retour
+  d'isolant, rupteurs) évite ce pont thermique ; il n'est pas modélisé.
+- **R par défaut :** 3 m²·K/W, minimum réglementaire en H1 et H2 (voir D-27).
+- **Impact :** aucun sur les étiquettes de départ ni sur la validation (le champ n'est utilisé que
+  par le geste). La recherche « viser une étiquette » combine désormais sept gestes d'hiver
+  (127 combinaisons).
+
+## D-27 — Alertes réglementaires : R ajouté seul, combles perdus, maisons seulement (18/12/2026, branche v1.2)
+
+- **Statut :** codé (`regulation.py`, table `regulatory_requirements.json`, sorties
+  `regulatory_checks` et `insulation_obligations` du bridge). Information seulement : aucun
+  effet sur les calculs, aucun calcul d'aide.
+- **Réglementation :** résistances minimales de la « RT existante élément par élément » (arrêté
+  du 3 mai 2007 modifié, valeurs au 1er janvier 2023) et obligation d'isoler lors d'un ravalement
+  ou d'une réfection de toiture (CCH R.173-4 à R.173-6), d'après les fiches ADEME réf. 012151
+  (2023) et 012152 (2026).
+- **Simplifications :**
+  - le R minimal de la fiche est celui de la paroi isolée ; RénoSim le compare au seul R ajouté
+    par le geste (prudent : la résistance propre du mur existant est ignorée) ;
+  - le geste « combles / toiture » est contrôlé avec la valeur des combles perdus (5,2) ; les
+    rampants (5,2 / 4,5 / 4) et les toitures terrasses (4,5 / 4,3 / 4) ne sont pas distingués ;
+  - les dérogations (hauteur sous plafond limitée, perte de surface) ne sont pas demandées ;
+  - fenêtres : contrôle de Uw ≤ 1,9 seulement (les vitrages proposés le respectent) ; les
+    exigences des systèmes (rendements, ventilateurs) ne sont pas contrôlées ;
+  - obligation d'isoler : seuil de 50 m² appliqué à la surface habitable (la règle porte sur la
+    surface de plancher) ; « rénové récemment » lu comme « isolé après 2008 » ; le déclenchement
+    (plus de la moitié de la façade ou de la toiture) est énoncé, pas demandé ; appartements
+    exclus (façade et toiture sont des parties communes décidées à l'échelle de l'immeuble) ;
+    l'aménagement de pièces (≥ 5 m²) n'est pas traité, faute de geste correspondant.
 
 ---
 

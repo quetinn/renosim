@@ -51,7 +51,7 @@ export function LabelTargets({
           <Target size={18} aria-hidden />
         </span>
         <h2 className="font-display text-2xl font-semibold">Viser une étiquette</h2>
-        <InfoTip text="Le moteur compare les 63 combinaisons possibles des six gestes (avec les paramètres choisis sur les cartes) et retient la moins chère qui atteint la classe visée. Calcul conventionnel : c'est la règle de l'étiquette DPE." />
+        <InfoTip text="Le moteur compare les 127 combinaisons possibles des sept gestes d'hiver (avec les paramètres choisis sur les cartes) et retient la moins chère qui atteint la classe visée. Calcul conventionnel : c'est la règle de l'étiquette DPE." />
       </div>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
         Quelle combinaison de gestes, la moins chère possible, fait passer votre maison de{" "}
@@ -78,7 +78,7 @@ export function LabelTargets({
                   title={
                     available
                       ? `Voir le bouquet le moins cher pour atteindre ${cls}`
-                      : `La classe ${cls} est hors de portée des six gestes`
+                      : `La classe ${cls} est hors de portée des sept gestes d'hiver`
                   }
                   onClick={() => setPicked(cls)}
                   className={`min-h-11 cursor-pointer rounded-full border px-4 py-1.5 text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-35 ${
@@ -95,7 +95,7 @@ export function LabelTargets({
 
           {reachable.length === 0 && (
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-              Même les six gestes combinés ne suffisent pas à gagner une classe sur cette maison —
+              Même les sept gestes d'hiver combinés ne suffisent pas à gagner une classe sur cette maison —
               un audit énergétique approfondi (au-delà des gestes couverts en V1) est recommandé.
             </p>
           )}

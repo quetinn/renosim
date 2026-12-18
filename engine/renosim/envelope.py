@@ -68,6 +68,77 @@ def uninsulated_wall_u(material: str, thickness_cm: float) -> float:
     return min(u0, float(table["max_u_nu"]))
 
 
+#: Ground-floor adjacency types; "unknown" keeps the M-7 calibrated treatment
+#: (vide sanitaire / sous-sol Ue table).
+FLOOR_TYPES: tuple[str, ...] = (
+    "unknown",
+    "terre_plein",
+    "vide_sanitaire",
+    "sous_sol_non_chauffe",
+    "local_non_chauffe",
+)
+
+#: Construction periods using the "à partir de 2001" terre-plein Ue table.
+POST_2001_PERIODS = frozenset(
+    {
+        ConstructionPeriod.Y2001_2005,
+        ConstructionPeriod.Y2006_2012,
+        ConstructionPeriod.AFTER_2013,
+    }
+)
+
+
+def _interpolate_ue(upb_w_per_m2k: float, table: dict[str, Any]) -> float:
+    """Linear interpolation of Ue between the tabulated Upb columns."""
+    upb_col = [float(v) for v in table["upb_w_per_m2k"]]
+    ue_col = [float(v) for v in table["ue_w_per_m2k"]]
+    if upb_w_per_m2k >= upb_col[0]:
+        return ue_col[0]
+    if upb_w_per_m2k <= upb_col[-1]:
+        return ue_col[-1]
+    for i in range(len(upb_col) - 1):
+        u1, u2 = upb_col[i], upb_col[i + 1]
+        if u2 <= upb_w_per_m2k <= u1:
+            e1, e2 = ue_col[i], ue_col[i + 1]
+            return e2 + (e1 - e2) * (upb_w_per_m2k - u2) / (u1 - u2)
+    return ue_col[0]  # pragma: no cover
+
+
+def ground_floor_b(
+    upb_w_per_m2k: float, floor_type: str = "unknown", period: ConstructionPeriod | None = None
+) -> float:
+    """b coefficient of a ground floor per its adjacency (3CL §3.1/§3.2.2).
+
+    - ``terre_plein``: official terre-plein Ue tables (p.19, pre/post 2001);
+    - ``vide_sanitaire`` / ``sous_sol_non_chauffe`` / ``unknown``: the M-7
+      vide-sanitaire/sous-sol Ue table (p.18) — the Phase 3 calibrated default;
+    - ``local_non_chauffe``: flat b from the §3.1 b table (garage/cellier).
+
+    Ue-based values are applied as b = Ue/Upb clamped to [0.15, 1] with the
+    2S/P = 5 row (M-7 convention), so that b x Upb = Ue.
+
+    Parameters
+    ----------
+    upb_w_per_m2k
+        U of the floor itself (W/(m2.K)), before the ground buffering.
+    floor_type
+        One of :data:`FLOOR_TYPES`.
+    period
+        Construction period (selects the terre-plein table).
+    """
+    if floor_type not in FLOOR_TYPES:
+        raise ValueError(f"unknown floor_type {floor_type!r} (expected one of {FLOOR_TYPES})")
+    tables = load_table("u_values_default")
+    if floor_type == "local_non_chauffe":
+        return float(tables["floor_b_unheated_space"]["b"])
+    if floor_type == "terre_plein":
+        vintage = "post_2001" if period in POST_2001_PERIODS else "pre_2001"
+        ue = _interpolate_ue(upb_w_per_m2k, tables["ground_contact_ue_terre_plein"][vintage])
+    else:
+        ue = _interpolate_ue(upb_w_per_m2k, tables["ground_contact_ue"])
+    return min(1.0, max(0.15, ue / upb_w_per_m2k))
+
+
 _EARLY_PERIODS = (ConstructionPeriod.BEFORE_1948, ConstructionPeriod.Y1948_1974)
 
 
