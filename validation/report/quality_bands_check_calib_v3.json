@@ -1,0 +1,631 @@
+{
+ "sample": "data/dpe_calib_v3.jsonl",
+ "with_m14": {
+  "floor|bonne": {
+   "n": 2965,
+   "official_band": {
+    "min_inclusive": 0.25,
+    "max_exclusive": 0.45
+   },
+   "u_median": 0.334,
+   "u_p10_p90": [
+    0.301,
+    0.702
+   ],
+   "share_inside_band": 0.602
+  },
+  "floor|insuffisante": {
+   "n": 4622,
+   "official_band": {
+    "min_inclusive": 0.65,
+    "max_exclusive": null
+   },
+   "u_median": 1.638,
+   "u_p10_p90": [
+    1.086,
+    3.58
+   ],
+   "share_inside_band": 0.954
+  },
+  "floor|moyenne": {
+   "n": 1598,
+   "official_band": {
+    "min_inclusive": 0.45,
+    "max_exclusive": 0.65
+   },
+   "u_median": 0.826,
+   "u_p10_p90": [
+    0.525,
+    1.616
+   ],
+   "share_inside_band": 0.063
+  },
+  "floor|très bonne": {
+   "n": 1892,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.25
+   },
+   "u_median": 0.21,
+   "u_p10_p90": [
+    0.21,
+    0.21
+   ],
+   "share_inside_band": 1.0
+  },
+  "roof_converted_attic|bonne": {
+   "n": 986,
+   "official_band": {
+    "min_inclusive": 0.18,
+    "max_exclusive": 0.25
+   },
+   "u_median": 0.227,
+   "u_p10_p90": [
+    0.198,
+    0.261
+   ],
+   "share_inside_band": 0.643
+  },
+  "roof_converted_attic|insuffisante": {
+   "n": 944,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": null
+   },
+   "u_median": 0.818,
+   "u_p10_p90": [
+    0.463,
+    1.185
+   ],
+   "share_inside_band": 0.996
+  },
+  "roof_converted_attic|moyenne": {
+   "n": 307,
+   "official_band": {
+    "min_inclusive": 0.25,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.235,
+   "u_p10_p90": [
+    0.226,
+    0.724
+   ],
+   "share_inside_band": 0.081
+  },
+  "roof_converted_attic|très bonne": {
+   "n": 848,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.18
+   },
+   "u_median": 0.141,
+   "u_p10_p90": [
+    0.141,
+    0.192
+   ],
+   "share_inside_band": 0.798
+  },
+  "roof_flat|bonne": {
+   "n": 234,
+   "official_band": {
+    "min_inclusive": 0.25,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.227,
+   "u_p10_p90": [
+    0.198,
+    0.261
+   ],
+   "share_inside_band": 0.282
+  },
+  "roof_flat|insuffisante": {
+   "n": 464,
+   "official_band": {
+    "min_inclusive": 0.35,
+    "max_exclusive": null
+   },
+   "u_median": 0.818,
+   "u_p10_p90": [
+    0.401,
+    1.185
+   ],
+   "share_inside_band": 0.983
+  },
+  "roof_flat|moyenne": {
+   "n": 145,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": 0.35
+   },
+   "u_median": 0.226,
+   "u_p10_p90": [
+    0.181,
+    0.7
+   ],
+   "share_inside_band": 0.0
+  },
+  "roof_flat|très bonne": {
+   "n": 822,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.25
+   },
+   "u_median": 0.141,
+   "u_p10_p90": [
+    0.141,
+    0.192
+   ],
+   "share_inside_band": 1.0
+  },
+  "roof_lost_attic|bonne": {
+   "n": 1077,
+   "official_band": {
+    "min_inclusive": 0.15,
+    "max_exclusive": 0.2
+   },
+   "u_median": 0.251,
+   "u_p10_p90": [
+    0.198,
+    0.261
+   ],
+   "share_inside_band": 0.11
+  },
+  "roof_lost_attic|insuffisante": {
+   "n": 1396,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": null
+   },
+   "u_median": 0.818,
+   "u_p10_p90": [
+    0.463,
+    1.185
+   ],
+   "share_inside_band": 0.993
+  },
+  "roof_lost_attic|moyenne": {
+   "n": 1045,
+   "official_band": {
+    "min_inclusive": 0.2,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.235,
+   "u_p10_p90": [
+    0.181,
+    0.683
+   ],
+   "share_inside_band": 0.5
+  },
+  "roof_lost_attic|très bonne": {
+   "n": 2809,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.15
+   },
+   "u_median": 0.141,
+   "u_p10_p90": [
+    0.141,
+    0.192
+   ],
+   "share_inside_band": 0.855
+  },
+  "wall|bonne": {
+   "n": 2926,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": 0.45
+   },
+   "u_median": 0.357,
+   "u_p10_p90": [
+    0.321,
+    0.473
+   ],
+   "share_inside_band": 0.815
+  },
+  "wall|insuffisante": {
+   "n": 4431,
+   "official_band": {
+    "min_inclusive": 0.65,
+    "max_exclusive": null
+   },
+   "u_median": 1.177,
+   "u_p10_p90": [
+    0.897,
+    1.694
+   ],
+   "share_inside_band": 0.94
+  },
+  "wall|moyenne": {
+   "n": 1623,
+   "official_band": {
+    "min_inclusive": 0.45,
+    "max_exclusive": 0.65
+   },
+   "u_median": 0.421,
+   "u_p10_p90": [
+    0.358,
+    0.795
+   ],
+   "share_inside_band": 0.192
+  },
+  "wall|très bonne": {
+   "n": 2154,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.224,
+   "u_p10_p90": [
+    0.224,
+    0.224
+   ],
+   "share_inside_band": 1.0
+  },
+  "windows|bonne": {
+   "n": 3233,
+   "official_band": {
+    "min_inclusive": 1.6,
+    "max_exclusive": 2.2
+   },
+   "u_median": 1.8,
+   "u_p10_p90": [
+    1.8,
+    1.8
+   ],
+   "share_inside_band": 1.0
+  },
+  "windows|insuffisante": {
+   "n": 1231,
+   "official_band": {
+    "min_inclusive": 3.0,
+    "max_exclusive": null
+   },
+   "u_median": 4.8,
+   "u_p10_p90": [
+    4.8,
+    4.8
+   ],
+   "share_inside_band": 1.0
+  },
+  "windows|moyenne": {
+   "n": 4002,
+   "official_band": {
+    "min_inclusive": 2.2,
+    "max_exclusive": 3.0
+   },
+   "u_median": 3.1,
+   "u_p10_p90": [
+    3.1,
+    3.1
+   ],
+   "share_inside_band": 0.0
+  },
+  "windows|très bonne": {
+   "n": 2669,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 1.6
+   },
+   "u_median": 1.4,
+   "u_p10_p90": [
+    1.4,
+    1.4
+   ],
+   "share_inside_band": 1.0
+  }
+ },
+ "without_m14": {
+  "floor|bonne": {
+   "n": 2965,
+   "official_band": {
+    "min_inclusive": 0.25,
+    "max_exclusive": 0.45
+   },
+   "u_median": 0.3,
+   "u_p10_p90": [
+    0.27,
+    0.63
+   ],
+   "share_inside_band": 0.549
+  },
+  "floor|insuffisante": {
+   "n": 4622,
+   "official_band": {
+    "min_inclusive": 0.65,
+    "max_exclusive": null
+   },
+   "u_median": 0.95,
+   "u_p10_p90": [
+    0.63,
+    2.0
+   ],
+   "share_inside_band": 0.887
+  },
+  "floor|moyenne": {
+   "n": 1598,
+   "official_band": {
+    "min_inclusive": 0.45,
+    "max_exclusive": 0.65
+   },
+   "u_median": 0.63,
+   "u_p10_p90": [
+    0.4,
+    0.95
+   ],
+   "share_inside_band": 0.519
+  },
+  "floor|très bonne": {
+   "n": 1892,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.25
+   },
+   "u_median": 0.23,
+   "u_p10_p90": [
+    0.23,
+    0.23
+   ],
+   "share_inside_band": 0.951
+  },
+  "roof_converted_attic|bonne": {
+   "n": 986,
+   "official_band": {
+    "min_inclusive": 0.18,
+    "max_exclusive": 0.25
+   },
+   "u_median": 0.23,
+   "u_p10_p90": [
+    0.2,
+    0.26
+   ],
+   "share_inside_band": 0.5
+  },
+  "roof_converted_attic|insuffisante": {
+   "n": 944,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": null
+   },
+   "u_median": 0.53,
+   "u_p10_p90": [
+    0.3,
+    2.5
+   ],
+   "share_inside_band": 0.952
+  },
+  "roof_converted_attic|moyenne": {
+   "n": 307,
+   "official_band": {
+    "min_inclusive": 0.25,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.26,
+   "u_p10_p90": [
+    0.25,
+    0.53
+   ],
+   "share_inside_band": 0.619
+  },
+  "roof_converted_attic|très bonne": {
+   "n": 848,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.18
+   },
+   "u_median": 0.14,
+   "u_p10_p90": [
+    0.14,
+    0.14
+   ],
+   "share_inside_band": 1.0
+  },
+  "roof_flat|bonne": {
+   "n": 234,
+   "official_band": {
+    "min_inclusive": 0.25,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.23,
+   "u_p10_p90": [
+    0.2,
+    0.26
+   ],
+   "share_inside_band": 0.393
+  },
+  "roof_flat|insuffisante": {
+   "n": 464,
+   "official_band": {
+    "min_inclusive": 0.35,
+    "max_exclusive": null
+   },
+   "u_median": 0.53,
+   "u_p10_p90": [
+    0.26,
+    2.5
+   ],
+   "share_inside_band": 0.672
+  },
+  "roof_flat|moyenne": {
+   "n": 145,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": 0.35
+   },
+   "u_median": 0.25,
+   "u_p10_p90": [
+    0.2,
+    0.53
+   ],
+   "share_inside_band": 0.159
+  },
+  "roof_flat|très bonne": {
+   "n": 822,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.25
+   },
+   "u_median": 0.14,
+   "u_p10_p90": [
+    0.14,
+    0.14
+   ],
+   "share_inside_band": 1.0
+  },
+  "roof_lost_attic|bonne": {
+   "n": 1077,
+   "official_band": {
+    "min_inclusive": 0.15,
+    "max_exclusive": 0.2
+   },
+   "u_median": 0.25,
+   "u_p10_p90": [
+    0.2,
+    0.26
+   ],
+   "share_inside_band": 0.0
+  },
+  "roof_lost_attic|insuffisante": {
+   "n": 1396,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": null
+   },
+   "u_median": 0.53,
+   "u_p10_p90": [
+    0.3,
+    2.5
+   ],
+   "share_inside_band": 0.944
+  },
+  "roof_lost_attic|moyenne": {
+   "n": 1045,
+   "official_band": {
+    "min_inclusive": 0.2,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.26,
+   "u_p10_p90": [
+    0.2,
+    0.53
+   ],
+   "share_inside_band": 0.564
+  },
+  "roof_lost_attic|très bonne": {
+   "n": 2809,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.15
+   },
+   "u_median": 0.14,
+   "u_p10_p90": [
+    0.14,
+    0.14
+   ],
+   "share_inside_band": 1.0
+  },
+  "wall|bonne": {
+   "n": 2926,
+   "official_band": {
+    "min_inclusive": 0.3,
+    "max_exclusive": 0.45
+   },
+   "u_median": 0.4,
+   "u_p10_p90": [
+    0.36,
+    0.53
+   ],
+   "share_inside_band": 0.582
+  },
+  "wall|insuffisante": {
+   "n": 4431,
+   "official_band": {
+    "min_inclusive": 0.65,
+    "max_exclusive": null
+   },
+   "u_median": 1.05,
+   "u_p10_p90": [
+    0.8,
+    2.0
+   ],
+   "share_inside_band": 0.94
+  },
+  "wall|moyenne": {
+   "n": 1623,
+   "official_band": {
+    "min_inclusive": 0.45,
+    "max_exclusive": 0.65
+   },
+   "u_median": 0.53,
+   "u_p10_p90": [
+    0.45,
+    1.05
+   ],
+   "share_inside_band": 0.471
+  },
+  "wall|très bonne": {
+   "n": 2154,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 0.3
+   },
+   "u_median": 0.23,
+   "u_p10_p90": [
+    0.23,
+    0.23
+   ],
+   "share_inside_band": 1.0
+  },
+  "windows|bonne": {
+   "n": 3233,
+   "official_band": {
+    "min_inclusive": 1.6,
+    "max_exclusive": 2.2
+   },
+   "u_median": 1.8,
+   "u_p10_p90": [
+    1.8,
+    1.8
+   ],
+   "share_inside_band": 1.0
+  },
+  "windows|insuffisante": {
+   "n": 1231,
+   "official_band": {
+    "min_inclusive": 3.0,
+    "max_exclusive": null
+   },
+   "u_median": 4.8,
+   "u_p10_p90": [
+    4.8,
+    4.8
+   ],
+   "share_inside_band": 1.0
+  },
+  "windows|moyenne": {
+   "n": 4002,
+   "official_band": {
+    "min_inclusive": 2.2,
+    "max_exclusive": 3.0
+   },
+   "u_median": 3.1,
+   "u_p10_p90": [
+    3.1,
+    3.1
+   ],
+   "share_inside_band": 0.0
+  },
+  "windows|très bonne": {
+   "n": 2669,
+   "official_band": {
+    "min_inclusive": null,
+    "max_exclusive": 1.6
+   },
+   "u_median": 1.4,
+   "u_p10_p90": [
+    1.4,
+    1.4
+   ],
+   "share_inside_band": 1.0
+  }
+ }
+}

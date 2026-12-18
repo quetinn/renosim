@@ -608,9 +608,42 @@ premier tirage du test v3 n'a donc gardé que 761 lignes, les autres étant déj
 échantillons, et il a été jeté. Le tirage retenu lit 250 lignes par strate au lieu de 60
 (`--fetch-size`) ; le moteur n'est pas concerné.
 
-**Reporté en v1.3 :**
-- confronter les seuils de l'annexe 8.2 de l'arrêté DPE au calage M-14 ;
-- appliquer les coefficients d'ensoleillement C1 mensuels au besoin de froid (D-20).
+**Recherche R1 et R2** (après la mesure finale, sans effet sur elle) :
+
+- **R1 — Seuils officiels des étiquettes de qualité face à M-14.** Source : arrêté DPE du
+31/03/2021, annexe 8 §2.3, JORF n° 87 du 13/04/2021, texte 28, p.28 du fac-similé. Les seuils
+sont encodés dans `tables/quality_label_bands.json`, qui sert à la validation seulement.
+`validation/check_quality_bands.py` mesure, sur la calibration v3, la part des logements dont le
+U utilisé par le moteur tombe dans la bande officielle de son étiquette
+(`quality_bands_check_calib_v3.json`).
+
+Ce qui est cohérent :
+- les étiquettes « insuffisante » et « très bonne » : 94 à 100 % des logements dans la bande ;
+- les menuiseries « bonne », « insuffisante » et « très bonne » : 100 %.
+
+Ce qui est hors bande (part dans la bande, sans M-14 → avec M-14) :
+- murs « moyenne » : U médian 0,42, sous la bande 0,45-0,65 (47 → 19 %) ;
+- planchers bas « moyenne » : U médian 0,83, au-dessus de la bande (52 → 6 %). Le facteur M-14
+  du plancher bas compense aussi le traitement Ue du sol (M-7) : son U « apparent » n'est pas
+  directement comparable ;
+- combles perdus « bonne » : U 0,25 pour une bande de 0,15 à 0,2 (0 → 11 %). L'écart vient de
+  la ligne de départ M-2, pas de M-14 ;
+- menuiseries « moyenne » : Uw 3,1 pour une bande de 2,2 à 3 (0 %). C'est la valeur par défaut
+  du double vitrage ancien.
+
+Conclusion : M-14 recale les déperditions par paroi en moyenne. Il ne respecte pas les bandes
+pour l'étiquette « moyenne », signe que cette étiquette regroupe des logements plus hétérogènes
+que le reste. Pistes pour la v1.3, chacune à caler selon un nouveau plan :
+- borner les U de M-14 à la bande de leur étiquette ;
+- corriger les lignes de départ des combles perdus « bonne » et des menuiseries « moyenne ».
+
+- **R2 — Ensoleillement d'été (D-20).** Le §6.1 calcule les apports solaires d'été comme ceux de
+l'hiver : As_fr_j = 1000·Sse_j·E_fr_j. La surface sud équivalente Sse_j (coefficients C1
+mensuels, masques) est la même ; seul l'ensoleillement E_fr_j change. Le moteur suit déjà cette
+structure : C1 d'été rapportés au C1 d'hiver, même coefficient de captation. Un coefficient
+propre à l'été ne serait donc pas une mise en conformité mais un réglage, et il n'est pas adopté.
+La surestimation du besoin de froid en zone chaude (+15 à +18 %) reste un écart documenté
+(D-20). Elle vient du coefficient de captation unique calé sur l'hiver.
 
 Fichiers : `diagnosis_dhw_aux_calib_v3_v11.json`, `diagnosis_dhw_aux_calib_v3_v12.json`,
 `calibration_v1.2_grid.json`, `results_v9_calib_v3_v12.json`, `results_v9_final_test_v2.json`,

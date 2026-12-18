@@ -908,6 +908,28 @@ tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; v
 - PR #8 (empilée sur #7) ouverte.
 
 **Prochaines étapes :**
-- R1 (annexe 8.2 face à M-14) et R2 (C1 d'été) : reportés en v1.3.
+- Fusion de #7 puis #8, à la demande de l'auteur.
+
+## 2026-12-18 (suite) — v1.2, recherches R1 et R2
+
+**Fait :**
+- **R1 :**
+  - Annexe 8 de l'arrêté DPE retrouvée dans le fac-similé du JORF du 13/04/2021 (pages
+    scannées, lues en image).
+  - Seuils encodés dans `tables/quality_label_bands.json` et contrôlés par
+    `validation/check_quality_bands.py`.
+  - M-14 respecte les bandes pour « insuffisante » et « très bonne », pas pour « moyenne » (murs,
+    planchers bas).
+  - Les lignes de départ des combles perdus « bonne » et des menuiseries « moyenne » sont hors
+    bande.
+- **R2 :** le §6.1 n'impose pas de coefficient solaire propre à l'été. Aucun changement, D-20
+  complété.
+- Conclusions dans le plan v1.2 (fin du §8) et dans la note de validation v5 (§9 bis).
+
+**Prochaines étapes :**
+- v1.3, selon un nouveau plan :
+  - bornes de M-14 par étiquette ;
+  - lignes de départ hors bande (combles perdus « bonne », menuiseries « moyenne »).
+- Valorisation : étiquette en Monte-Carlo, carbone gris.
 - Fusion de #7 puis #8, à la demande de l'auteur.
 

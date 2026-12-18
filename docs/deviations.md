@@ -391,6 +391,10 @@ Format : un écart = une entrée. Statut : `décidé` (au niveau du brief, pas e
   H3 +360 sur 2 371), les autres zones restent sous-estimées (H1a-H2c −18 à −34 %). Conso EP
   **+202 kWhep/an** (+51 %). Piste (non réglée, hors recalibration v1.1) : un coefficient
   d'orientation et de masques propre à la saison de refroidissement, à sourcer dans le §18.5.
+- **Vérifié le 18/12/2026 (v1.2, R2) :** le §6.1 n'impose pas de coefficient propre à l'été. Les
+  apports d'été (As_fr_j = 1000·Sse_j·E_fr_j) reprennent la même surface sud équivalente que
+  l'hiver, et seul l'ensoleillement change. La piste ci-dessus serait un réglage : elle n'est pas
+  retenue, et l'écart en zone chaude reste documenté.
 - **Impact :** conso, EP, CO₂ et étiquette des logements déclarant une clim ; ~+5 kWhep/m²
   pour une clim récente en zone chaude, ~+12 pour une clim d'avant 2008.
 
