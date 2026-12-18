@@ -838,3 +838,39 @@ refroidissement (coefficient solaire modifié) ; figures de la note à régéné
 (Ujn, ECS des PAC, coût des PAC au kW, geste plancher bas, alertes réglementaires ; annexe 8.2
 face à M-14 ; ECS électrique et auxiliaires ; coefficient solaire d'été), avec sa propre
 campagne de validation.
+
+## 2026-12-18 (suite) — v1.2, partie 1 : plancher bas et repères réglementaires
+
+**Fait (branche `feat/v1.2-app-additions`, sans effet sur la calibration) :**
+
+- **Sources** réunies avec l'auteur (dossier `data/sources/`, non versionné) : fiches ADEME
+  réf. 012151 (exigences de la RT existante, 2023) et 012152 (ravalement, réfection de toiture,
+  aménagement, 2026) ; enquête Trelo 2023 de l'ONRE (décembre 2026) pour les coûts ; indice BT01
+  2022-2023 relevé sur insee.fr (moyenne 127,95). Légifrance reste derrière une vérification
+  anti-robot : non contournée, les fiches ADEME citent les textes.
+- **Geste « isolation du plancher bas »** (`FloorInsulation`, D-26) : R ajouté par défaut 3
+  (minimum réglementaire H1/H2) ; le coefficient b du sol est recalculé après isolation
+  (`envelope.ground_floor_b`, déplacé depuis le bridge, et nouveau champ
+  `Building.ground_floor_type`). Les ponts thermiques ne changent pas : avec la disposition ITE
+  de la méthode, le geste ferait augmenter les besoins sur une maison type (+16 W/K de pont
+  thermique contre −12 W/K sur le plancher), ce que le brief interdit. Coût Trelo 2023,
+  intervalle interquartile 23-100 €/m² de plancher (médiane 50), indexé BT01. Carte dans l'app,
+  zone « Plancher » de la coupe de la maison désormais cliquable.
+- **Repères réglementaires** (`regulation.py`, `regulatory_requirements.json`, D-27) : alerte
+  sur les cartes d'isolation et de fenêtres quand le geste reste sous le minimum de la RT
+  existante (R ajouté comparé au minimum de la zone, Uw ≤ 1,9) ; rappel de l'obligation d'isoler
+  lors d'un ravalement ou d'une réfection de toiture, avec les cas présumés exemptés (maison
+  après 2001, isolation après 2008, isolation existante suffisante) et hors champ (pierre, terre,
+  bois ; moins de 50 m²). Maisons seulement.
+- **Coût des PAC au kW** : aucune source publique par puissance ; D-23 complété, médiane Trelo
+  ajoutée comme recoupement.
+- Moteur 0.9.0 (wheel de l'app reconstruit) ; « viser une étiquette » sur 127 combinaisons
+  (0,05 s en CPython).
+
+**Vérifié :** 271 tests (couverture 96,8 %), ruff, mypy, `tsc`, lint et build de l'app ; dans
+le navigateur, alertes et obligation affichées sur une maison de 1970 (murs 8 cm : alerte
+R ≥ 3,2 ; plancher 6 cm : alerte R ≥ 3), rien pour un appartement.
+
+**Prochaines étapes (v1.2, partie 2, avec validation) :** écrire le plan de validation v1.2 avant
+tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; vérifier l'annexe
+8.2 face à M-14 et le coefficient solaire d'été (D-20) ; une seule mesure finale.

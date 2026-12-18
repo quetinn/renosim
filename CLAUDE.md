@@ -58,7 +58,10 @@ font partie de la v1.0 et priment sur les exclusions du §2.2 pour les points co
   celle des maisons.
 - **Confort d'été passif** (indicateur de l'annexe 9, D-19) et **refroidissement** (§10, D-20).
 - **Septième geste** : protections solaires (volets, brise-soleil), sans effet sur l'hiver ; la
-  recherche « viser une étiquette » ne combine que les six gestes d'hiver.
+  recherche « viser une étiquette » ne combine que les gestes d'hiver.
+- **v1.2 (demande du 18/12/2026)** : huitième geste « isolation du plancher bas » (D-26) et
+  repères réglementaires informatifs — performances minimales de la RT existante et obligation
+  d'isoler lors d'un ravalement ou d'une réfection de toiture (D-27). Aucun calcul d'aide.
 - **Convention datée** : coefficient d'énergie primaire de l'électricité selon le calendrier
   réglementaire (D-13), prix conventionnels du DPE en vigueur, coûts indexés sur l'indice BT01.
 

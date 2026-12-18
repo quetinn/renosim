@@ -38,6 +38,10 @@
     "wall_added_r_m2k_per_w": {
       "value": 3.7,
       "source": "Résistance ajoutée par défaut du geste murs, niveau « performant » usuel (CLAUDE.md §4.3)."
+    },
+    "floor_added_r_m2k_per_w": {
+      "value": 3.0,
+      "source": "Résistance ajoutée par défaut du geste plancher bas (v1.2) : résistance minimale réglementaire des planchers bas en zones H1 et H2 (R >= 3 m².K/W), arrêté du 3 mai 2007 modifié par l'arrêté du 22 mars 2017, en vigueur au 1er janvier 2023 — ADEME, « Les exigences réglementaires pour les travaux de rénovation », juillet 2023, réf. 012151 (lu le 2026-12-18). Voir tables/regulatory_requirements.json."
     }
   },
   "generator_age_brackets": {

@@ -214,6 +214,11 @@ export const MEASURE_LABELS: Record<MeasureType, { title: string; description: s
     title: "Isoler les murs",
     description: "Par l'intérieur ou l'extérieur : on ajoute une résistance thermique aux murs existants.",
   },
+  floor_insulation: {
+    title: "Isoler le plancher bas",
+    description:
+      "Par-dessous, depuis le vide sanitaire ou le sous-sol : moins de froid aux pieds, effet souvent modeste sur la facture.",
+  },
   window_replacement: {
     title: "Remplacer les fenêtres",
     description: "Passage à un vitrage plus performant, qui réduit aussi les sensations de paroi froide.",
@@ -243,9 +248,43 @@ export const BUNDLE_LABELS: Record<string, { title: string; description: string 
   },
   renovation_globale: {
     title: "Rénovation globale",
-    description: "Les six gestes combinés : le scénario le plus ambitieux, aux économies maximales.",
+    description:
+      "Combles, murs, fenêtres, ventilation, chauffage et eau chaude : le scénario le plus ambitieux.",
   },
 };
+
+/** Libellés des parois pour les alertes « RT existante » (v1.2). */
+export const REGULATORY_ELEMENT_LABELS: Record<"wall" | "roof" | "floor" | "window", string> = {
+  wall: "des murs",
+  roof: "des combles perdus",
+  floor: "du plancher bas",
+  window: "des fenêtres",
+};
+
+/** Obligation d'isoler lors d'un ravalement ou d'une réfection de toiture (v1.2). */
+export const INSULATION_OBLIGATION_TEXTS = {
+  trigger: {
+    wall: "Si vous refaites l'enduit ou le parement de plus de la moitié d'une façade",
+    roof: "Si vous refaites plus de la moitié de la couverture du toit",
+  },
+  status: {
+    concerned: "la loi vous oblige en principe à isoler en même temps",
+    presumed_exempt: "l'obligation d'isoler en même temps ne s'applique probablement pas",
+    not_concerned: "l'obligation d'isoler en même temps ne s'applique pas",
+    depends_on_material:
+      "l'obligation d'isoler en même temps s'applique si la façade est en brique, béton, ciment ou métal (pas en pierre, terre ou bois)",
+  },
+  reasons: {
+    built_after_2001: "maison construite après 2001",
+    insulated_after_2008: "isolation posée après 2008",
+    existing_r_sufficient: "isolation existante déjà suffisante",
+    wall_material_excluded: "murs en pierre, terre ou bois",
+    small_building: "logement de moins de 50 m²",
+  },
+  exemptions:
+    "Dérogations possibles : impossibilité technique, contrainte d'urbanisme ou architecturale, retour sur investissement de plus de 10 ans.",
+  source: "Code de la construction, art. R.173-4 à R.173-6 (décrets de 2016 et 2017) — fiche ADEME « Ravalement, réfection de toiture, aménagement ».",
+} as const;
 
 export const USE_LABELS: Record<string, string> = {
   heating: "Chauffage",

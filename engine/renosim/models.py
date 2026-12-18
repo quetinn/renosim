@@ -452,6 +452,12 @@ class Building:
     thermal_bridge_inputs
         Geometry and insulation layouts for the linear thermal bridges (3CL
         §3.4). ``None`` (default) keeps the flat calibrated surcharge (D-03).
+    ground_floor_type
+        Adjacency of a ground floor whose b coefficient derives from the 3CL
+        ground tables (``renosim.envelope.FLOOR_TYPES``), so that a floor
+        insulation measure can re-derive b from the new U. ``None`` (default):
+        b is a fixed value (floor on the outside, a party floor, a calibrated
+        expected value) kept as is by the measure.
     heating_backup
         Wood-log stove, insert or pellet stove used as a back-up of the main
         heating (3CL §9.3): it covers 25 % of the heating need, the main system
@@ -484,6 +490,7 @@ class Building:
     ceiling_height_m: float | None = None
     heating_backup: HeatingSystem | None = None
     thermal_bridge_inputs: ThermalBridgeInputs | None = None
+    ground_floor_type: str | None = None
 
     def __post_init__(self) -> None:
         if self.living_area_m2 <= 0:

@@ -62,7 +62,7 @@ Input schema (``schema_version`` = :data:`renosim.SCHEMA_VERSION`)::
                     "energy_prices_eur_per_kwh": {"electricity": 0.25}},
       "scenarios": [{"id": "...", "measures": [{"type": "...", ...}]}],
       "label_targets": {"measures": [{"type": "...", ...}]}   # optional; empty
-                       # measures = the six default measures (backlog #8)
+                       # measures = the default winter measures (backlog #8)
     }
 
 Output: baseline results (conventional always; personalized when requested,
@@ -91,6 +91,7 @@ from renosim.envelope import (
     DEFAULT_CEILING_HEIGHT_M,
     default_insulation_layout,
     default_u_values,
+    ground_floor_b,
     uninsulated_wall_u,
 )
 from renosim.models import (
@@ -124,10 +125,18 @@ from renosim.outputs import (
     RegulationVintage,
     annual_energy_cost_eur,
 )
+from renosim.regulation import (
+    InsulationObligation,
+    RegulatoryCheck,
+    insulation_obligation,
+    regulatory_check,
+)
 from renosim.renovation import (
+    DEFAULT_FLOOR_ADDED_R,
     DEFAULT_ROOF_ADDED_R,
     DEFAULT_WALL_ADDED_R,
     DHWUpgrade,
+    FloorInsulation,
     HeatingReplacement,
     RenovationMeasure,
     RoofInsulation,
@@ -171,6 +180,7 @@ _DHW_DEFAULT_CARRIER = {
 _MEASURE_TYPES = (
     "wall_insulation",
     "roof_insulation",
+    "floor_insulation",
     "window_replacement",
     "ventilation_upgrade",
     "heating_replacement",
@@ -187,26 +197,6 @@ _LABEL_TARGET_TYPES = tuple(t for t in _MEASURE_TYPES if t != "solar_protection_
 #: Apartment positions accepted by the form; "unknown" is treated as an
 #: intermediate floor (the most common configuration, deviation D-18).
 _APARTMENT_POSITIONS = ("ground", "intermediate", "top", "unknown")
-
-#: Floor adjacency types accepted by the form; "unknown" keeps the M-7
-#: calibrated treatment (vide sanitaire / sous-sol Ue table).
-_FLOOR_TYPES = (
-    "unknown",
-    "terre_plein",
-    "vide_sanitaire",
-    "sous_sol_non_chauffe",
-    "local_non_chauffe",
-)
-
-#: Construction periods using the "à partir de 2001" terre-plein Ue table.
-_POST_2001_PERIODS = frozenset(
-    {
-        ConstructionPeriod.Y2001_2005,
-        ConstructionPeriod.Y2006_2012,
-        ConstructionPeriod.AFTER_2013,
-    }
-)
-
 
 #: Timber walls: wall junctions are neglected in the thermal bridges (§3.4).
 _LIGHT_WALL_MATERIALS = ("timber_frame", "log_wall")
@@ -232,48 +222,6 @@ _BACKUP_CARRIER = {
     HeatingGeneratorType.WOOD_LOG_STOVE: EnergyCarrier.WOOD_LOGS,
     HeatingGeneratorType.WOOD_PELLET_STOVE: EnergyCarrier.WOOD_PELLETS,
 }
-
-
-def _interpolate_ue(upb_w_per_m2k: float, table: Mapping[str, Any]) -> float:
-    """Linear interpolation of Ue between the tabulated Upb columns."""
-    upb_col = [float(v) for v in table["upb_w_per_m2k"]]
-    ue_col = [float(v) for v in table["ue_w_per_m2k"]]
-    if upb_w_per_m2k >= upb_col[0]:
-        return ue_col[0]
-    if upb_w_per_m2k <= upb_col[-1]:
-        return ue_col[-1]
-    for i in range(len(upb_col) - 1):
-        u1, u2 = upb_col[i], upb_col[i + 1]
-        if u2 <= upb_w_per_m2k <= u1:
-            e1, e2 = ue_col[i], ue_col[i + 1]
-            return e2 + (e1 - e2) * (upb_w_per_m2k - u2) / (u1 - u2)
-    return ue_col[0]  # pragma: no cover
-
-
-def _ground_floor_b(
-    upb_w_per_m2k: float, floor_type: str = "unknown", period: ConstructionPeriod | None = None
-) -> float:
-    """b coefficient of the ground floor per its adjacency (3CL §3.1/§3.2.2).
-
-    - ``terre_plein``: official terre-plein Ue tables (p.19, pre/post 2001);
-    - ``vide_sanitaire`` / ``sous_sol_non_chauffe`` / ``unknown``: the M-7
-      vide-sanitaire/sous-sol Ue table (p.18) — the Phase 3 calibrated default;
-    - ``local_non_chauffe``: flat b from the §3.1 b table (garage/cellier).
-
-    Ue-based values are applied as b = Ue/Upb clamped to [0.15, 1] with the
-    2S/P = 5 row (M-7 convention).
-    """
-    if floor_type not in _FLOOR_TYPES:
-        raise ValueError(f"unknown floor_type {floor_type!r} (expected one of {_FLOOR_TYPES})")
-    tables = load_table("u_values_default")
-    if floor_type == "local_non_chauffe":
-        return float(tables["floor_b_unheated_space"]["b"])
-    if floor_type == "terre_plein":
-        vintage = "post_2001" if period in _POST_2001_PERIODS else "pre_2001"
-        ue = _interpolate_ue(upb_w_per_m2k, tables["ground_contact_ue_terre_plein"][vintage])
-    else:
-        ue = _interpolate_ue(upb_w_per_m2k, tables["ground_contact_ue"])
-    return min(1.0, max(0.15, ue / upb_w_per_m2k))
 
 
 def _uninsulated_u(element: str) -> float:
@@ -516,6 +464,9 @@ def building_from_json(data: Mapping[str, Any]) -> Building:
     walls: list[OpaqueEnvelopeElement] = [
         OpaqueEnvelopeElement(area_m2=wall_area, u_value_w_per_m2k=wall_u)
     ]
+    # Set when the floor b derives from the 3CL ground tables, so that a floor
+    # insulation measure re-derives it (v1.2); party floors keep b = 0.
+    ground_floor_type: str | None = None
     if dwelling is DwellingType.APARTMENT:
         # Ceiling/floor adjacency per position; party surfaces to heated
         # dwellings have b = 0 (no loss); an unknown position uses the
@@ -528,7 +479,8 @@ def building_from_json(data: Mapping[str, Any]) -> Building:
         else:
             roof_b = 0.0
         if position == "ground":
-            floor_b = _ground_floor_b(floor_u, floor_type, period)
+            floor_b = ground_floor_b(floor_u, floor_type, period)
+            ground_floor_type = floor_type
         elif position == "unknown":
             floor_b = float(recon["unknown_position_floor_b"])
         else:
@@ -545,7 +497,8 @@ def building_from_json(data: Mapping[str, Any]) -> Building:
             )
     else:
         roof_b = 1.0
-        floor_b = _ground_floor_b(floor_u, floor_type, period)
+        floor_b = ground_floor_b(floor_u, floor_type, period)
+        ground_floor_type = floor_type
 
     occupants_raw = data.get("occupants")
     return Building(
@@ -591,6 +544,7 @@ def building_from_json(data: Mapping[str, Any]) -> Building:
         roof_insulated=roof_insulated,
         through_dwelling=traversant if dwelling is DwellingType.APARTMENT else None,
         ceiling_height_m=declared_hsp,
+        ground_floor_type=ground_floor_type,
     )
 
 
@@ -617,6 +571,10 @@ def parse_measures(items: Sequence[Mapping[str, Any]]) -> tuple[RenovationMeasur
         elif mtype == "window_replacement":
             measures.append(
                 WindowReplacement(glazing=str(item.get("glazing", "double_glazing_low_e")))
+            )
+        elif mtype == "floor_insulation":
+            measures.append(
+                FloorInsulation(added_r_m2k_per_w=_measure_added_r(item, DEFAULT_FLOOR_ADDED_R))
             )
         elif mtype == "ventilation_upgrade":
             measures.append(
@@ -653,6 +611,8 @@ def _measure_to_json(measure: RenovationMeasure) -> dict[str, Any]:
         return {"type": "wall_insulation", "added_r_m2k_per_w": measure.added_r_m2k_per_w}
     if isinstance(measure, RoofInsulation):
         return {"type": "roof_insulation", "added_r_m2k_per_w": measure.added_r_m2k_per_w}
+    if isinstance(measure, FloorInsulation):
+        return {"type": "floor_insulation", "added_r_m2k_per_w": measure.added_r_m2k_per_w}
     if isinstance(measure, WindowReplacement):
         return {"type": "window_replacement", "glazing": measure.glazing}
     if isinstance(measure, VentilationUpgrade):
@@ -733,6 +693,76 @@ def _result_to_json(
     }
 
 
+def _regulatory_check_to_json(check: RegulatoryCheck) -> dict[str, Any]:
+    """Serialise an RT existante check of one measure (v1.2)."""
+    return {
+        "element": check.element,
+        "quantity": check.quantity,
+        "value": check.value,
+        "required": check.required,
+        "compliant": check.compliant,
+    }
+
+
+def _obligation_to_json(obligation: InsulationObligation) -> dict[str, Any]:
+    """Serialise an insulation-obligation status (v1.2)."""
+    return {"status": obligation.status, "reasons": list(obligation.reasons)}
+
+
+def _existing_insulation(spec: Mapping[str, Any]) -> tuple[float | None, bool]:
+    """(R of the existing insulation if known, insulated after 2008) from a form spec.
+
+    ``uninsulated`` -> R 0; ``known_r`` -> its R; ``renovated`` ("rénové
+    récemment") -> presumed insulated after 2008; ``period_default`` -> unknown.
+    """
+    state = str(spec.get("state", "period_default"))
+    if state == "uninsulated":
+        return 0.0, False
+    if state == "known_r":
+        if spec.get("material") is not None:
+            return added_r_from_insulation(
+                str(spec["material"]), float(spec["thickness_cm"])
+            ), False
+        return float(spec["r_value_m2k_per_w"]), False
+    return None, state == "renovated"
+
+
+def _insulation_obligations(data: Mapping[str, Any], building: Building) -> dict[str, Any] | None:
+    """Obligation to insulate on façade renovation / re-roofing, houses only (v1.2).
+
+    Apartments: the façade and the roof are common parts decided at the
+    building level, outside the dwelling-by-dwelling scope (D-18) -> null.
+    """
+    if building.dwelling_type is not DwellingType.HOUSE:
+        return None
+    wall_material = cast(Mapping[str, Any], data.get("wall_material") or {}).get("material")
+    out: dict[str, Any] = {}
+    for element, key in (("wall", "wall_insulation"), ("roof", "roof_insulation")):
+        existing_r, after_2008 = _existing_insulation(cast(Mapping[str, Any], data[key]))
+        out[element] = _obligation_to_json(
+            insulation_obligation(
+                element,
+                building,
+                wall_material=None if wall_material is None else str(wall_material),
+                existing_insulation_r_m2k_per_w=existing_r,
+                insulated_after_2008=after_2008,
+            )
+        )
+    return out
+
+
+def _regulatory_checks_to_json(
+    building: Building, measures: Sequence[RenovationMeasure]
+) -> dict[str, Any]:
+    """RT existante checks of a scenario's envelope measures, keyed by measure type."""
+    out: dict[str, Any] = {}
+    for measure in measures:
+        check = regulatory_check(building, measure)
+        if check is not None:
+            out[str(_measure_to_json(measure)["type"])] = _regulatory_check_to_json(check)
+    return out
+
+
 def _summer_comfort_to_json(assessment: SummerComfortAssessment) -> dict[str, Any]:
     """Serialise a passive summer-comfort assessment (#16 brique 1)."""
     return {
@@ -807,8 +837,8 @@ def _label_targets(
 ) -> dict[str, Any]:
     """Cheapest measure combination reaching each class better than the baseline.
 
-    Exhaustive search over the non-empty subsets of ``measures`` (63 with the
-    six V1 measures — well under a second, backlog #8). A subset counts for a
+    Exhaustive search over the non-empty subsets of ``measures`` (127 with the
+    seven winter measures — well under a second, backlog #8). A subset counts for a
     target class when its post-renovation conventional label is at least as
     good; ties are broken by the lowest mid-range investment.
     """
@@ -957,6 +987,8 @@ def run_simulation(payload_json: str) -> str:
             "heat_pump_sizing": _sizing_to_json(
                 heat_pump_sizing(building, assessment.building_after)
             ),
+            # RT existante minimum performances of the envelope measures (v1.2).
+            "regulatory_checks": _regulatory_checks_to_json(building, measures),
         }
         if personalized is not None:
             after_perso = simulate(assessment.building_after, personalized, vintage)
@@ -972,7 +1004,7 @@ def run_simulation(payload_json: str) -> str:
         scenarios_out.append(entry)
 
     # Per-measure cost ranges and a standalone conventional preview (savings,
-    # payback, CO2, resulting label) for each of the six measures on the current
+    # payback, CO2, resulting label) for each measure on the current
     # building — lets the app rank the cards ("most profitable", "biggest CO2
     # gain") before any measure is activated.
     measure_costs = {}
@@ -1035,6 +1067,10 @@ def run_simulation(payload_json: str) -> str:
                 baseline_conventional.needs.cooling_kwh / building.living_area_m2
             ),
         },
+        # Obligation to insulate when renovating a façade or re-roofing (v1.2).
+        "insulation_obligations": _insulation_obligations(
+            cast(Mapping[str, Any], payload["building"]), building
+        ),
         "scenarios": scenarios_out,
         "measure_costs": measure_costs,
         "measure_previews": measure_previews,

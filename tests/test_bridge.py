@@ -450,6 +450,7 @@ class TestScenarios:
         assert set(previews) == {
             "wall_insulation",
             "roof_insulation",
+            "floor_insulation",
             "window_replacement",
             "ventilation_upgrade",
             "heating_replacement",
@@ -482,6 +483,7 @@ class TestScenarios:
         assert set(costs) == {
             "wall_insulation",
             "roof_insulation",
+            "floor_insulation",
             "window_replacement",
             "ventilation_upgrade",
             "heating_replacement",
@@ -818,3 +820,95 @@ class TestLinearThermalBridges:
         data["dwelling_type"] = "apartment"
         data["apartment"] = {"position": "intermediate", "traversant": True}
         assert building_from_json(data).thermal_bridge_inputs is None
+
+
+class TestV12FloorAndRegulation:
+    """v1.2: ground-floor measure, RT existante checks, insulation obligation."""
+
+    def test_house_floor_carries_its_ground_type(self) -> None:
+        data = base_building_json()
+        data["floor_type"] = "terre_plein"
+        assert building_from_json(data).ground_floor_type == "terre_plein"
+        assert building_from_json(base_building_json()).ground_floor_type == "unknown"
+
+    def test_party_floor_of_an_apartment_has_no_ground_type(self) -> None:
+        data = base_building_json()
+        data["dwelling_type"] = "apartment"
+        data["apartment"] = {"position": "intermediate"}
+        assert building_from_json(data).ground_floor_type is None
+
+    def test_floor_measure_scenario_with_material(self) -> None:
+        # glass wool 12 cm: R = 0.12 / 0.040 = 3.0
+        out = run(
+            payload(
+                scenarios=[
+                    {
+                        "id": "f",
+                        "measures": [
+                            {
+                                "type": "floor_insulation",
+                                "material": "glass_wool",
+                                "thickness_cm": 12,
+                            }
+                        ],
+                    }
+                ]
+            )
+        )
+        scenario = out["scenarios"][0]
+        assert scenario["measures"][0] == {"type": "floor_insulation", "added_r_m2k_per_w": 3.0}
+        after = scenario["conventional"]["after"]["envelope"]["floor_w_per_k"]
+        assert after < out["baseline"]["conventional"]["envelope"]["floor_w_per_k"]
+        assert scenario["conventional"]["annual_savings_eur"] > 0
+        check = scenario["regulatory_checks"]["floor_insulation"]
+        assert check["compliant"] and check["required"] == pytest.approx(3.0)
+
+    def test_thin_wall_insulation_flagged_in_the_scenario(self) -> None:
+        out = run(
+            payload(
+                scenarios=[
+                    {
+                        "id": "w",
+                        "measures": [
+                            {"type": "wall_insulation", "added_r_m2k_per_w": 2.0},
+                            {"type": "dhw_upgrade"},
+                        ],
+                    }
+                ]
+            )
+        )
+        checks = out["scenarios"][0]["regulatory_checks"]
+        assert set(checks) == {"wall_insulation"}
+        assert not checks["wall_insulation"]["compliant"]
+        assert checks["wall_insulation"]["required"] == pytest.approx(3.2)
+
+    def test_obligations_for_an_uninsulated_1970_house(self) -> None:
+        data = base_building_json()
+        data["wall_material"] = {"material": "hollow_brick", "thickness_cm": 20}
+        out = run(payload(building=data))
+        assert out["insulation_obligations"] == {
+            "wall": {"status": "concerned", "reasons": []},
+            "roof": {"status": "concerned", "reasons": []},
+        }
+
+    def test_obligation_reasons_from_the_form(self) -> None:
+        data = base_building_json()
+        data["roof_insulation"] = {"state": "known_r", "r_value_m2k_per_w": 2.5}
+        data["wall_insulation"] = {"state": "renovated"}
+        out = run(payload(building=data))["insulation_obligations"]
+        assert out["roof"] == {"status": "presumed_exempt", "reasons": ["existing_r_sufficient"]}
+        assert out["wall"] == {"status": "presumed_exempt", "reasons": ["insulated_after_2008"]}
+
+    def test_obligation_known_r_from_material(self) -> None:
+        # glass wool 10 cm: R = 2.5 >= 2.5 (roof threshold)
+        data = base_building_json()
+        data["roof_insulation"] = {"state": "known_r", "material": "glass_wool", "thickness_cm": 10}
+        out = run(payload(building=data))["insulation_obligations"]
+        assert out["roof"]["status"] == "presumed_exempt"
+        assert out["wall"]["status"] == "depends_on_material"
+
+    def test_no_obligation_block_for_apartments(self) -> None:
+        data = base_building_json()
+        data["dwelling_type"] = "apartment"
+        data["apartment"] = {"position": "top"}
+        assert run(payload(building=data))["insulation_obligations"] is None

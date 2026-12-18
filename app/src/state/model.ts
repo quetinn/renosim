@@ -195,18 +195,23 @@ export interface MeasureParams {
   wallThicknessCm: number;
   roofMaterial: InsulationMaterial;
   roofThicknessCm: number;
+  floorMaterial: InsulationMaterial;
+  floorThicknessCm: number;
   windowGlazing: Glazing;
   ventilationTarget: VentilationType;
   heatingTarget: "heat_pump_air_water" | "condensing_boiler" | "wood_pellet_stove";
 }
 
 // Glass wool at λ=0.040: 15 cm ≈ R 3.75, 28 cm = R 7.0 — the usual
-// "performant" levels (matches the engine's default added R of 3.7 / 7).
+// "performant" levels (matches the engine's default added R of 3.7 / 7);
+// floor 12 cm = R 3.0, the RT existante minimum in H1/H2 (engine default).
 export const DEFAULT_MEASURE_PARAMS: MeasureParams = {
   wallMaterial: "glass_wool",
   wallThicknessCm: 15,
   roofMaterial: "glass_wool",
   roofThicknessCm: 28,
+  floorMaterial: "glass_wool",
+  floorThicknessCm: 12,
   windowGlazing: "double_glazing_low_e",
   ventilationTarget: "exhaust_only_hygro_b",
   heatingTarget: "heat_pump_air_water",
@@ -389,6 +394,8 @@ export function measureInput(type: MeasureType, params: MeasureParams): MeasureI
       return { type, material: params.wallMaterial, thickness_cm: params.wallThicknessCm };
     case "roof_insulation":
       return { type, material: params.roofMaterial, thickness_cm: params.roofThicknessCm };
+    case "floor_insulation":
+      return { type, material: params.floorMaterial, thickness_cm: params.floorThicknessCm };
     case "window_replacement":
       return { type, glazing: params.windowGlazing };
     case "ventilation_upgrade":
@@ -405,6 +412,7 @@ export function measureInput(type: MeasureType, params: MeasureParams): MeasureI
 export const MEASURE_ORDER: MeasureType[] = [
   "roof_insulation",
   "wall_insulation",
+  "floor_insulation",
   "window_replacement",
   "heating_replacement",
   "dhw_upgrade",
