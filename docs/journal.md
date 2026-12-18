@@ -950,3 +950,20 @@ tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; v
 export libre ni accès par les outils. Il faut récupérer les fiches à la main, sinon aucune valeur
 sourcée n'est disponible.
 
+## 2026-12-18 (suite) — v1.2, valorisation : carbone gris des gestes
+
+**Fait :**
+- Base INIES lue par son espace de consultation public : 11 données par défaut de l'État, une
+  par geste. Le carbone gris est le total du cycle de vie moins B6 et B7 ; les valeurs sont
+  relevées à pleine précision dans `tables/embodied_carbon.json`, avec identifiant, version et
+  date.
+- `embodied.py` : carbone gris par geste et par bouquet, et retour carbone. Tests calculés à la
+  main dans `tests/test_embodied.py`.
+- Bridge : `embodied_carbon` par scénario et `embodied_kgco2e` par geste.
+- App : colonne « Carbone gris et retour carbone » dans le comparateur de scénarios, avec une
+  note de méthode. Vérifiée dans le navigateur.
+- **Correction :** le remplacement des fenêtres perdait les volets (Ujn), il les garde
+  maintenant (test ajouté). Ce geste n'entre pas dans la validation, dont les chiffres ne
+  changent pas.
+- D-30, CLAUDE.md §2.3, README. Moteur 0.12.0.
+

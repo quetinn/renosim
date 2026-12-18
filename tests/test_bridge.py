@@ -949,3 +949,19 @@ class TestLabelUncertainty:
         assert out["baseline"]["personalized"] is None or (
             out["baseline"]["personalized"]["label_uncertainty"] is None
         )
+
+
+class TestEmbodiedCarbon:
+    """Embodied carbon of the works in the JSON output (D-30)."""
+
+    def test_scenario_and_previews(self) -> None:
+        out = run(payload(scenarios=[{"id": "roof", "measures": [{"type": "roof_insulation"}]}]))
+        emb = out["scenarios"][0]["embodied_carbon"]
+        assert emb["total_kgco2e"] > 0
+        assert emb["not_evaluated"] == []
+        assert emb["carbon_payback_years"] == pytest.approx(
+            emb["total_kgco2e"] / emb["annual_co2_savings_kg"]
+        )
+        assert out["measure_previews"]["roof_insulation"]["embodied_kgco2e"] == pytest.approx(
+            emb["total_kgco2e"]
+        )

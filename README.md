@@ -82,6 +82,9 @@ les versions de méthode) dans la [note de validation](validation/report/note_va
   intervalle de consommation à 80 %. Ces probabilités sont mesurées sur 11 135 DPE ADEME, puis
   vérifiées sur 10 190 autres maisons : l'étiquette annoncée la plus probable l'est vraiment dans
   58 % des cas (60 % annoncés).
+- **Carbone gris des travaux** : émissions de fabrication, pose et fin de vie de chaque geste,
+  et nombre d'années d'émissions évitées pour les compenser. Valeurs par défaut de l'État dans
+  la base INIES : des majorants.
 - **Repères réglementaires** : alerte quand une isolation ou des fenêtres restent sous les
   performances minimales exigées pour des travaux, et rappel de l'obligation d'isoler lors d'un
   ravalement ou d'une réfection de toiture (avec les cas où elle ne s'applique pas).
@@ -179,10 +182,10 @@ quarto render validation/report
   - volets en hiver (Ujn) ;
   - ECS des PAC double service, des ballons et des chaudières selon la méthode ;
   - étiquette avec probabilités mesurées ;
+  - carbone gris des gestes (base INIES) ;
   - une seule mesure finale, faite sur un nouvel échantillon de test.
 
-**Prochaines étapes** : carbone gris des gestes (sources INIES), bornes du calage M-14 par
-étiquette de qualité, appoint des PAC, choix ITE/ITI dans le geste murs.
+**Prochaines étapes** : bornes du calage M-14 par étiquette de qualité, appoint des PAC, choix ITE/ITI dans le geste murs.
 
 **Plus tard** : parcours par étapes de type audit réglementaire, validation contre des consommations
 réelles. Hors périmètre : DPE à l'immeuble, calcul des aides, photovoltaïque, VAN/TRI.

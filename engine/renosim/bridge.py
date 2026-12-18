@@ -83,9 +83,15 @@ from typing import Any, cast
 from renosim import SCHEMA_VERSION, __version__
 from renosim.economics import (
     HeatPumpSizing,
+    ScenarioAssessment,
     assess_scenario,
     heat_pump_sizing,
     measure_cost_range,
+)
+from renosim.embodied import (
+    carbon_payback_years,
+    measure_embodied_kgco2e,
+    scenario_embodied_kgco2e,
 )
 from renosim.envelope import (
     DEFAULT_CEILING_HEIGHT_M,
@@ -713,6 +719,20 @@ def _result_to_json(
     }
 
 
+def _embodied_to_json(
+    building: Building, measures: Sequence[RenovationMeasure], assessment: ScenarioAssessment
+) -> dict[str, Any]:
+    """Embodied carbon of a bundle and its carbon payback (D-30)."""
+    total, missing = scenario_embodied_kgco2e(building, measures)
+    savings = (assessment.before.co2_kg_m2 - assessment.after.co2_kg_m2) * building.living_area_m2
+    return {
+        "total_kgco2e": total,
+        "not_evaluated": missing,
+        "annual_co2_savings_kg": savings,
+        "carbon_payback_years": carbon_payback_years(total, savings),
+    }
+
+
 def _windows_with_closures(
     area_m2: float, uw_w_per_m2k: float, solar_factor: float, protections: SolarProtectionLevel
 ) -> tuple[Window, ...]:
@@ -1036,6 +1056,8 @@ def run_simulation(payload_json: str) -> str:
             ),
             # RT existante minimum performances of the envelope measures (v1.2).
             "regulatory_checks": _regulatory_checks_to_json(building, measures),
+            # Embodied carbon of the works (INIES default data, D-30).
+            "embodied_carbon": _embodied_to_json(building, measures, assessment),
         }
         if personalized is not None:
             after_perso = simulate(assessment.building_after, personalized, vintage)
@@ -1065,6 +1087,7 @@ def run_simulation(payload_json: str) -> str:
             "annual_savings_eur": preview.annual_savings_eur,
             "annual_energy_savings_kwh": preview.annual_energy_savings_kwh,
             "annual_co2_savings_kg": preview.annual_co2_savings_kg,
+            "embodied_kgco2e": measure_embodied_kgco2e(building, measure),
             "payback_years_low": (
                 preview.payback_years_low if math.isfinite(preview.payback_years_low) else None
             ),

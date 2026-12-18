@@ -614,3 +614,33 @@ refroidissement) sont documentés dans `validation/mapping.py` et la note de val
   naïf. Les probabilités restent un peu optimistes au-dessus de 80 % (90 % annoncés, 85 %
   observés).
 
+## D-30 — Carbone gris des gestes : données par défaut INIES (18/12/2026, branche v1.2)
+
+- **Statut :** codé (`embodied.py`, `tables/embodied_carbon.json`).
+- **Référence :** la RE2020 (construction neuve) compte le carbone des composants à partir des
+  FDES et PEP de la base INIES, ou, à défaut, des données par défaut de l'État. Le DPE et la
+  3CL n'ont pas d'équivalent pour l'existant.
+- **RénoSim :** une donnée par défaut INIES par geste, relevée le 18/12/2026 (identifiant,
+  version et date dans la table).
+  - **Carbone gris** = total du cycle de vie − B6 (énergie d'usage) − B7 (eau d'usage), comme
+    l'indicateur « composants » de la RE2020. Le moteur compte déjà l'énergie d'usage. B1 (fuites
+    de fluide frigorigène) est gardé.
+  - **Isolants :** valeur par m² et par m²·K/W, extrapolée linéairement en R depuis la R de la
+    fiche. Les fiches retenues sont en laine de verre : vrac pour les combles, ITI pour les
+    murs, sous dalle pour le plancher bas.
+  - **Fenêtres :** fiche PVC double ou triple vitrage, par m² de baie.
+  - **Systèmes :** une unité. PAC air-eau 5 à 10 kW avec un fluide de PRG > 750 (seule donnée
+    « chauffage seul » en maison individuelle), chaudière gaz à condensation mixte de 24 kW,
+    poêle à granulés de 6 à 10 kW, chauffe-eau thermodynamique de 200 à 300 l.
+  - **VMC :** caisson seul, sans les conduits.
+  - **Protections solaires :** non évaluées.
+- **Retour carbone :** carbone gris divisé par les émissions annuelles évitées, en calcul
+  conventionnel.
+- **Limites :**
+  1. Les données par défaut incluent un coefficient de sécurité (FAQ INIES) : ce sont des
+     majorants.
+  2. Les durées de vie de référence diffèrent : environ 17 ans pour les équipements, 50 ans pour
+     les isolants. Le remplacement futur des équipements n'est pas compté.
+  3. Ni le matériau isolant (biosourcé…) ni la puissance réelle de la PAC ne sont choisis.
+  4. La dépose des anciens équipements n'est pas comptée.
+

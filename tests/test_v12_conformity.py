@@ -188,3 +188,25 @@ class TestMixedBoiler:
         rpn = (80 + 2 * self.LOG_PN) / 100
         qp0_w = 0.085 * 24.0**0.6 * 1000.0
         assert self._final(heating, None) == pytest.approx(self._expected(rpn, qp0_w, 0.0, 75.0))
+
+
+def test_window_replacement_keeps_closures() -> None:
+    # New double glazing Uw 1.4 with closures 0.19 -> Ujn row 1.4 = 1.3 (table §3.3.3)
+    from renosim.renovation import WindowReplacement
+
+    b = replace(
+        house_1970_oil_uninsulated(),
+        windows=(
+            Window(
+                area_m2=10.0,
+                u_value_w_per_m2k=4.8,
+                solar_factor=0.56,
+                closure_delta_r_m2k_per_w=0.19,
+            ),
+        ),
+    )
+    after = WindowReplacement().apply(b)
+    assert after.windows[0].closure_delta_r_m2k_per_w == 0.19
+    assert envelope_heat_loss(after).windows_w_per_k == pytest.approx(
+        10 * ujn_w_per_m2k(after.windows[0].u_value_w_per_m2k, 0.19)
+    )

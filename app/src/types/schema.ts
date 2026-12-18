@@ -326,6 +326,19 @@ export interface ScenarioOutput {
   heat_pump_sizing: HeatPumpSizing | null;
   /** RT existante checks of the scenario's envelope measures, by measure type (v1.2). */
   regulatory_checks: Partial<Record<MeasureType, RegulatoryCheck>>;
+  /** Embodied carbon of the works, INIES default data (upper bounds, D-30). */
+  embodied_carbon: EmbodiedCarbon;
+}
+
+/** Embodied carbon of a scenario's works (engine embodied.py, D-30). */
+export interface EmbodiedCarbon {
+  total_kgco2e: number;
+  /** Measures without a sourced value (e.g. solar protections). */
+  not_evaluated: MeasureType[];
+  /** Conventional annual CO2 savings, kg/yr. */
+  annual_co2_savings_kg: number;
+  /** Null when the scenario saves no CO2. */
+  carbon_payback_years: number | null;
 }
 
 /** Comparison of an envelope measure with the RT existante minimum (v1.2). */
@@ -362,6 +375,8 @@ export interface MeasurePreview {
   annual_savings_eur: number;
   annual_energy_savings_kwh: number;
   annual_co2_savings_kg: number;
+  /** Null when no sourced value exists for the measure (D-30). */
+  embodied_kgco2e: number | null;
   payback_years_low: number | null;
   payback_years_high: number | null;
   after_label: DpeClass | null;

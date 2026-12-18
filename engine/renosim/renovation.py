@@ -29,7 +29,6 @@ from renosim.models import (
     ThermalBridgeInputs,
     VentilationSystem,
     VentilationType,
-    Window,
 )
 from renosim.systems import HYDRAULIC_GENERATORS
 from renosim.tables_io import load_table
@@ -227,14 +226,9 @@ class WindowReplacement:
         defaults = load_table("u_values_default")["window_defaults"][self.glazing]
         new_u = float(defaults["u_w_per_m2k"])
         new_sw = float(defaults["solar_factor"])
+        # Closures (shutters) stay in place: only the glazing changes (Ujn, D-28).
         windows = tuple(
-            Window(
-                area_m2=w.area_m2,
-                u_value_w_per_m2k=new_u,
-                solar_factor=new_sw,
-                unheated_space_reduction_coefficient=w.unheated_space_reduction_coefficient,
-            )
-            for w in building.windows
+            replace(w, u_value_w_per_m2k=new_u, solar_factor=new_sw) for w in building.windows
         )
         return replace(building, windows=windows)
 
