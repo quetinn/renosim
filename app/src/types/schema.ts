@@ -249,10 +249,22 @@ export interface EnvelopeBreakdown {
   total_w_per_k: number;
 }
 
+/** Label probabilities measured against ADEME DPE (engine uncertainty.py, D-29). */
+export interface LabelUncertainty {
+  probabilities: Record<DpeClass, number>;
+  most_likely: DpeClass;
+  /** 10th-90th percentile of the primary energy, kWhep/(m2.yr). */
+  cep_interval_80_kwhep_m2: [number, number];
+  group: string;
+  calibrated_on_houses_only: boolean;
+}
+
 export interface SimulationResult {
   is_conventional: boolean;
   /** Null on personalized runs: the DPE label always comes from the conventional run. */
   label: DpeClass | null;
+  /** Null on personalized runs. */
+  label_uncertainty: LabelUncertainty | null;
   energy_class: DpeClass | null;
   climate_class: DpeClass | null;
   primary_energy_kwh_m2: number;

@@ -931,3 +931,21 @@ class TestClosuresUjn:
         assert sum(w.area_m2 for w in partial) == pytest.approx(full[0].area_m2)
         assert [w.closure_delta_r_m2k_per_w for w in none] == [0.0]
         assert [w.closure_delta_r_m2k_per_w for w in unknown] == [0.0]
+
+
+class TestLabelUncertainty:
+    """Label probabilities in the JSON output (docs/plan_incertitude_etiquette.md)."""
+
+    def test_baseline_and_scenarios(self) -> None:
+        out = run(payload(scenarios=[{"id": "roof", "measures": [{"type": "roof_insulation"}]}]))
+        base = out["baseline"]["conventional"]["label_uncertainty"]
+        assert sum(base["probabilities"].values()) == pytest.approx(1.0)
+        assert base["most_likely"] in base["probabilities"]
+        lo, hi = base["cep_interval_80_kwhep_m2"]
+        assert lo < out["baseline"]["conventional"]["primary_energy_kwh_m2"] < hi
+        assert base["calibrated_on_houses_only"] is False
+        after = out["scenarios"][0]["conventional"]["after"]["label_uncertainty"]
+        assert after is not None
+        assert out["baseline"]["personalized"] is None or (
+            out["baseline"]["personalized"]["label_uncertainty"] is None
+        )

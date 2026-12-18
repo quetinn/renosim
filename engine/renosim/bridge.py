@@ -153,6 +153,7 @@ from renosim.simulation import SimulationResult, simulate
 from renosim.summer_comfort import SummerComfortAssessment, assess_summer_comfort
 from renosim.systems import design_heat_load_kw
 from renosim.tables_io import load_table
+from renosim.uncertainty import label_uncertainty
 
 #: Exposed-perimeter fraction per adjacency (square footprint, 4 facades):
 #: each shared facade removes a quarter of the perimeter.
@@ -649,15 +650,37 @@ def _annual_cost(
     return total
 
 
+def _label_uncertainty_to_json(building: Building, result: SimulationResult) -> dict[str, Any]:
+    """Label probabilities measured against the ADEME DPE (D-29)."""
+    u = label_uncertainty(building, result.primary_energy_kwh_m2, result.co2_kg_m2, result.label)
+    return {
+        "probabilities": u.probabilities,
+        "most_likely": u.most_likely,
+        "cep_interval_80_kwhep_m2": list(u.cep_interval_80_kwhep_m2y),
+        "group": u.group,
+        "calibrated_on_houses_only": building.dwelling_type is not DwellingType.HOUSE,
+    }
+
+
 def _result_to_json(
-    result: SimulationResult, price_overrides: Mapping[str, float] | None = None
+    result: SimulationResult,
+    price_overrides: Mapping[str, float] | None = None,
+    building: Building | None = None,
 ) -> dict[str, Any]:
-    """Serialise a simulation result; labels are null on non-conventional runs."""
+    """Serialise a simulation result; labels are null on non-conventional runs.
+
+    ``building`` (conventional runs only) adds the label uncertainty.
+    """
     conventional = result.is_conventional
     env = result.envelope
     return {
         "is_conventional": conventional,
         "label": result.label if conventional else None,
+        "label_uncertainty": (
+            _label_uncertainty_to_json(building, result)
+            if conventional and building is not None
+            else None
+        ),
         "energy_class": result.energy_class if conventional else None,
         "climate_class": result.climate_class if conventional else None,
         "primary_energy_kwh_m2": result.primary_energy_kwh_m2,
@@ -819,6 +842,7 @@ def _assessment_to_json(
     investment_high_eur: float,
     living_area_m2: float,
     price_overrides: Mapping[str, float] | None,
+    building_after: Building | None = None,
 ) -> dict[str, Any]:
     cost_before = (
         before.annual_cost_eur
@@ -843,7 +867,7 @@ def _assessment_to_json(
         "annual_co2_savings_kg": (before.co2_kg_m2 - after.co2_kg_m2) * living_area_m2,
         "payback_years_low": payback_low,
         "payback_years_high": payback_high,
-        "after": _result_to_json(after, price_overrides),
+        "after": _result_to_json(after, price_overrides, building_after),
     }
 
 
@@ -998,6 +1022,7 @@ def run_simulation(payload_json: str) -> str:
                 assessment.investment_high_eur,
                 building.living_area_m2,
                 None,
+                assessment.building_after,
             ),
             "personalized": None,
             # The passive indicator can improve too (roof insulation, #16).
@@ -1072,7 +1097,7 @@ def run_simulation(payload_json: str) -> str:
         "baseline": {
             # Heating power needed at the base temperature (3CL §15.2.2), kW.
             "design_heat_load_kw": design_heat_load_kw(building),
-            "conventional": _result_to_json(baseline_conventional),
+            "conventional": _result_to_json(baseline_conventional, building=building),
             "personalized": (
                 _result_to_json(baseline_personalized, price_overrides)
                 if baseline_personalized is not None
