@@ -874,3 +874,96 @@ R ≥ 3,2 ; plancher 6 cm : alerte R ≥ 3), rien pour un appartement.
 **Prochaines étapes (v1.2, partie 2, avec validation) :** écrire le plan de validation v1.2 avant
 tout réglage ; Ujn avec volets, ECS des PAC, ECS électrique et auxiliaires ; vérifier l'annexe
 8.2 face à M-14 et le coefficient solaire d'été (D-20) ; une seule mesure finale.
+
+## 2026-12-18 (suite) — v1.2, partie 2 : conformité du moteur et mesure finale
+
+**Fait (branche `feat/v1.2-engine`, sur `feat/v1.2-app-additions`) :**
+- **Plan de validation v1.2** (`docs/plan_validation_v1.2.md`), committé avant tout changement du
+  moteur.
+  - Diagnostic de l'ECS et des auxiliaires sur la calibration v3 (`validation/diagnose_dhw_aux.py`).
+  - Bug majeur trouvé : l'ECS par PAC double service était surestimée d'un facteur 3,4.
+- **Conformité 3CL** (tests calculés à la main dans `tests/test_v12_conformity.py`) :
+  - Ujn avec la table officielle, transcription vérifiée ligne à ligne contre le texte (59 lignes).
+  - COP des PAC double service.
+  - Ballons électriques : Cr, catégorie, ballon horizontal, chauffe-eau instantané.
+  - Production mixte par chaudière (§14.1.2), avec pertes à l'arrêt et veilleuses.
+  - Mapping M-15 et M-16 ; écart D-28.
+- **Calage Q1 à Q4** sur la calibration seulement (`validation/calibrate_v12.py`) :
+  - ΔR des volets : 0,08.
+  - Ballon électrique : 200 l.
+  - Chaudières gaz : sans ballon ; chaudières fioul et bois : 75 l.
+- **Mesure finale unique** sur le test v2 et sur un nouveau test v3 (10 190 maisons) :
+  - Accord exact : 57,0 % ; à ±1 classe : 95,4 % ; ±1 classe repondéré : 89,8 % ; biais +4,2.
+  - Le test v3 donne les mêmes chiffres que la calibration : le calage n'a pas sur-appris.
+- `download_dpe.py --fetch-size` : l'ordre `_rand` de l'API est fixe, il faut lire plus loin dans
+  chaque strate pour un nouveau tirage.
+- App :
+  - Les protections déclarées valent fermetures pour Ujn (toutes les fenêtres, ou la moitié si la
+    réponse est « sur une partie »).
+  - Moteur 0.10.0, wheel reconstruit ; tsc et build OK.
+- Tests : 291 verts, couverture 96 %, ruff et mypy OK.
+
+- Note de validation v5 (`validation/report/note_validation.md`) : nouveau résumé, §9 bis v1.2,
+  M-15 et M-16, commandes de reproductibilité ; rendu Quarto vérifié.
+- PR #8 (empilée sur #7) ouverte.
+
+**Prochaines étapes :**
+- Fusion de #7 puis #8, à la demande de l'auteur.
+
+## 2026-12-18 (suite) — v1.2, recherches R1 et R2
+
+**Fait :**
+- **R1 :**
+  - Annexe 8 de l'arrêté DPE retrouvée dans le fac-similé du JORF du 13/04/2021 (pages
+    scannées, lues en image).
+  - Seuils encodés dans `tables/quality_label_bands.json` et contrôlés par
+    `validation/check_quality_bands.py`.
+  - M-14 respecte les bandes pour « insuffisante » et « très bonne », pas pour « moyenne » (murs,
+    planchers bas).
+  - Les lignes de départ des combles perdus « bonne » et des menuiseries « moyenne » sont hors
+    bande.
+- **R2 :** le §6.1 n'impose pas de coefficient solaire propre à l'été. Aucun changement, D-20
+  complété.
+- Conclusions dans le plan v1.2 (fin du §8) et dans la note de validation v5 (§9 bis).
+
+**Prochaines étapes :**
+- v1.3, selon un nouveau plan :
+  - bornes de M-14 par étiquette ;
+  - lignes de départ hors bande (combles perdus « bonne », menuiseries « moyenne »).
+- Valorisation : étiquette en Monte-Carlo, carbone gris.
+- Fusion de #7 puis #8, à la demande de l'auteur.
+
+## 2026-12-18 (suite) — v1.2, valorisation : étiquette avec son incertitude
+
+**Fait :**
+- Plan écrit et commité avant le calage (`docs/plan_incertitude_etiquette.md`).
+- `uncertainty.py` et `tables/label_uncertainty.json` : 99 quantiles de Cep_DPE / Cep_moteur par
+  époque et énergie, calés sur la calibration v3 (`validation/fit_label_uncertainty.py`).
+- Vérification unique sur le test v3 : les trois critères fixés à l'avance sont tenus
+  (écart de 2,5 points, couverture 79,6 %, meilleur score logarithmique que le modèle naïf).
+- Bridge : `label_uncertainty` sur les résultats conventionnels (situation et scénarios).
+- App : barre « Et chez un diagnostiqueur ? » sur l'écran de situation, vérifiée dans le
+  navigateur.
+- D-29, CLAUDE.md §2.3, README, note de validation §9 ter. Moteur 0.11.0.
+
+**Carbone gris :** commencé mais pas codé. La base INIES (FDES et valeurs par défaut) n'offre ni
+export libre ni accès par les outils. Il faut récupérer les fiches à la main, sinon aucune valeur
+sourcée n'est disponible.
+
+## 2026-12-18 (suite) — v1.2, valorisation : carbone gris des gestes
+
+**Fait :**
+- Base INIES lue par son espace de consultation public : 11 données par défaut de l'État, une
+  par geste. Le carbone gris est le total du cycle de vie moins B6 et B7 ; les valeurs sont
+  relevées à pleine précision dans `tables/embodied_carbon.json`, avec identifiant, version et
+  date.
+- `embodied.py` : carbone gris par geste et par bouquet, et retour carbone. Tests calculés à la
+  main dans `tests/test_embodied.py`.
+- Bridge : `embodied_carbon` par scénario et `embodied_kgco2e` par geste.
+- App : colonne « Carbone gris et retour carbone » dans le comparateur de scénarios, avec une
+  note de méthode. Vérifiée dans le navigateur.
+- **Correction :** le remplacement des fenêtres perdait les volets (Ujn), il les garde
+  maintenant (test ajouté). Ce geste n'entre pas dans la validation, dont les chiffres ne
+  changent pas.
+- D-30, CLAUDE.md §2.3, README. Moteur 0.12.0.
+

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, cast
 
 from renosim.envelope import ceiling_height_m, conventional_airflows, envelope_heat_loss
 from renosim.models import (
@@ -102,6 +102,19 @@ def _age_bracket_pac(age_years: float | None) -> str:
     return str(_bracket_by_age("heat_pump_scop", age_years))
 
 
+def _gas_oil_boiler_family(building: Building) -> str:
+    """Row family of the gas/oil boiler Rpn/Rpint formulas (3CL §13.2.2)."""
+    gtype = building.heating_system.generator_type
+    age = building.heating_system.generator_age_years
+    recent_max_age = float(_age_conventions()["condensing_boiler_recent_max_age_years"])
+    if gtype is HeatingGeneratorType.LOW_TEMPERATURE_BOILER:
+        return "low_temperature"
+    if gtype is HeatingGeneratorType.CONDENSING_BOILER:
+        recent = age is not None and age < recent_max_age
+        return "condensing_2016_plus_le_70kw" if recent else "condensing_pre_2016"
+    return "standard"  # standard / classique
+
+
 def _boiler_seasonal_rg(building: Building) -> float:
     """Seasonal generation efficiency of gas/oil boilers (deviation D-08)."""
     table = load_table("system_efficiencies")["boiler_efficiency_formulas"]
@@ -109,15 +122,7 @@ def _boiler_seasonal_rg(building: Building) -> float:
     log_pn = math.log10(pn_kw)
     gtype = building.heating_system.generator_type
     age = building.heating_system.generator_age_years
-
-    recent_max_age = float(_age_conventions()["condensing_boiler_recent_max_age_years"])
-    if gtype is HeatingGeneratorType.LOW_TEMPERATURE_BOILER:
-        family = "low_temperature"
-    elif gtype is HeatingGeneratorType.CONDENSING_BOILER:
-        recent = age is not None and age < recent_max_age
-        family = "condensing_2016_plus_le_70kw" if recent else "condensing_pre_2016"
-    else:  # standard / classique
-        family = "standard"
+    family = _gas_oil_boiler_family(building)
     coefs = table["log10_pn_coefficients"][family]
     rpn = float(coefs["rpn"][0]) + float(coefs["rpn"][1]) * log_pn
     rpint = float(coefs["rpint"][0]) + float(coefs["rpint"][1]) * log_pn
@@ -309,12 +314,142 @@ def heating_backup_consumption(
     )
 
 
-def dhw_consumption(building: Building, dhw_needs_kwh: float) -> UseConsumption:
-    """Final DHW energy per generator type (3CL §11/§14, simplified).
+#: Boilers whose mixed DHW production follows 3CL §14.1.2 (v1.2, C4).
+_MIXED_BOILERS = frozenset(
+    {
+        HeatingGeneratorType.STANDARD_BOILER,
+        HeatingGeneratorType.LOW_TEMPERATURE_BOILER,
+        HeatingGeneratorType.CONDENSING_BOILER,
+        HeatingGeneratorType.WOOD_BOILER,
+    }
+)
 
-    Electric storage: Rg=1, Rd individual, Rs from tank losses (200 l default).
-    Heat-pump water heater: Iecs = 1/(Rd*COP). Coupled to heating: the heating
-    generator's seasonal Rg with the same storage/distribution chain.
+
+def _installation_year(age_years: float | None, unknown_year: int) -> float:
+    """Installation year from a generator age (reference year of the age brackets)."""
+    if age_years is None:
+        return float(unknown_year)
+    return float(_age_conventions()["reference_year"]) - age_years
+
+
+def _boiler_rpn_and_standby_w(building: Building) -> tuple[float, float, float]:
+    """(Rpn as a fraction, QP0 in W, pilot power in W) of the heating boiler.
+
+    Gas/oil: Rpn formulas and QP0/pilot by type and installation year (3CL
+    §13.2.2); wood: Rpn of the wood formulas and QP0 = a*Pn^(1+e) (§13.2.2.3).
+    Default nominal power Pn (tables/system_efficiencies.json).
+    """
+    eff = load_table("system_efficiencies")
+    pn_kw = float(eff["boiler_efficiency_formulas"]["default_nominal_power_kw"])
+    log_pn = math.log10(pn_kw)
+    losses = eff["boiler_standby_losses"]
+    heating = building.heating_system
+    year = _installation_year(heating.generator_age_years, int(losses["unknown_year"]))
+
+    def first_rule(rules: list[dict[str, Any]]) -> dict[str, Any]:
+        for rule in rules:
+            if rule["until_year"] is None or year <= float(rule["until_year"]):
+                return rule
+        return rules[-1]  # pragma: no cover - last rule has no bound
+
+    if heating.generator_type is HeatingGeneratorType.WOOD_BOILER:
+        pellets = heating.energy_carrier is EnergyCarrier.WOOD_PELLETS
+        family = "pellets" if pellets else "logs"
+        bracket = str(_bracket_by_age(f"wood_boiler_{family}", heating.generator_age_years))
+        coefs = eff["wood_boiler_formulas"][family][bracket]["rpn"]
+        rule = first_rule(losses["wood"])
+        qp0_kw = float(rule["a"]) * pn_kw ** (1.0 + float(rule["e"]))
+        return (float(coefs[0]) + float(coefs[1]) * log_pn) / 100.0, qp0_kw * 1000.0, 0.0
+
+    coefs = eff["boiler_efficiency_formulas"]["log10_pn_coefficients"][
+        _gas_oil_boiler_family(building)
+    ]["rpn"]
+    rpn = (float(coefs[0]) + float(coefs[1]) * log_pn) / 100.0
+    fuel = "fuel_oil" if heating.energy_carrier is EnergyCarrier.FUEL_OIL else "gas"
+    rule = first_rule(losses[fuel][heating.generator_type.value])
+    pct = rule["qp0_pct"]
+    if pct == "ef":
+        ef = losses["ef_from_2016"]
+        pct = float(ef["e"]) + float(ef["f"]) * log_pn
+    return rpn, float(pct) / 100.0 * pn_kw * 1000.0, float(rule["pilot_w"])
+
+
+def _default_volume_l(building: Building, boiler: bool) -> float | None:
+    """Default DHW storage volume (plan v1.2, Q2-Q4): None = no tank."""
+    defaults = load_table("conventions")["dhw_defaults"]
+    if not boiler:
+        return float(defaults["electric_tank_volume_l"]["value"])
+    carrier = building.heating_system.energy_carrier
+    key = "gas" if carrier is EnergyCarrier.NATURAL_GAS else "fuel_oil_and_wood"
+    value = defaults["boiler_tank_volume_l"][key]["value"]
+    return None if value is None else float(value)
+
+
+def _mixed_boiler_rg_rs(building: Building, dhw_needs_kwh: float) -> float:
+    """Rg*Rs of a DHW production by the heating boiler (3CL §14.1.2).
+
+    Rg*Rs = 1 / (1/Rpn + (1790*QP0 + Qg,w)/Becs + 6970*0.5*Pveil/Becs), with
+    the accumulation-tank losses Qg,w = 67662*Vs^0.55 (§11.6.1) when the
+    production has a tank.
+    """
+    dhw = load_table("system_efficiencies")["dhw"]
+    rpn, qp0_w, pilot_w = _boiler_rpn_and_standby_w(building)
+    volume = building.dhw_system.storage_volume_l
+    if volume is None:
+        volume = _default_volume_l(building, boiler=True)
+    tank = dhw["accumulation_tank_losses"]
+    qgw_wh = float(tank["coefficient_wh"]) * volume ** float(tank["exponent"]) if volume else 0.0
+    mixed = dhw["mixed_boiler_production"]
+    becs_wh = dhw_needs_kwh * 1000.0
+    return 1.0 / (
+        1.0 / rpn
+        + (float(mixed["operating_hours_h"]) * qp0_w + qgw_wh) / becs_wh
+        + float(mixed["pilot_hours_h"]) * float(mixed["pilot_factor"]) * pilot_w / becs_wh
+    )
+
+
+def _electric_tank_rs(building: Building, dhw_needs_kwh: float, rd: float) -> float:
+    """Storage efficiency Rs of an electric tank (3CL §11.6.2-11.6.3).
+
+    Qg,w = 8592 * 45/24 * Vs * Cr (Wh), Cr by tank type and volume class;
+    Rs = 1/(1 + Qg,w*Rd/Becs), numerator 1.08 for vertical category-C tanks;
+    an instantaneous water heater has no storage losses (§12.4.1).
+    """
+    dhw = building.dhw_system
+    if dhw.electric_tank == "instantaneous" or dhw_needs_kwh <= 0:
+        return 1.0
+    storage = load_table("system_efficiencies")["dhw"]["electric_storage_losses"]
+    volume = dhw.storage_volume_l
+    if volume is None:
+        volume = cast(float, _default_volume_l(building, boiler=False))
+    bounds = [float(b) for b in storage["volume_class_upper_bounds_l"]]
+    column = sum(1 for b in bounds if volume > b)
+    cr = float(storage["cr_by_tank_type"][dhw.electric_tank][column])
+    qgw_kwh = (
+        float(storage["standby_hours_per_year_h"])
+        * (float(storage["storage_temperature_difference_c"]) / 24.0)
+        * volume
+        * cr
+        / 1000.0
+    )
+    numerator = (
+        float(storage["category_c_rs_numerator"])
+        if dhw.electric_tank == "vertical_category_c"
+        else 1.0
+    )
+    return numerator / (1.0 + qgw_kwh * rd / dhw_needs_kwh)
+
+
+def dhw_consumption(building: Building, dhw_needs_kwh: float) -> UseConsumption:
+    """Final DHW energy per generator type (3CL §11, §12.4, §14).
+
+    - Electric storage: Rg = 1, Rs of the tank (§11.6.2-11.6.3).
+    - Heat-pump water heater: Iecs = 1/(Rd*COP) (§14.2).
+    - Coupled to a heat pump (dual service): Iecs = 1/(Rd*COP), COP of the
+      §14.2 "PAC double service" row (v1.2, C2).
+    - Coupled to a boiler: Rg*Rs of the mixed production (§14.1.2, v1.2, C4).
+    - Other coupled cases (electric, district heating, stoves): the heating
+      generator's Rg with an electric-tank Rs (v1.1 treatment).
     """
     eff = load_table("system_efficiencies")["dhw"]
     # Conventional assumption (calibration iteration 6): production inside the
@@ -332,15 +467,29 @@ def dhw_consumption(building: Building, dhw_needs_kwh: float) -> UseConsumption:
         final = dhw_needs_kwh / (rd * cop)
         return UseConsumption(final_energy_kwh=final, energy_carrier=EnergyCarrier.ELECTRICITY)
 
-    # Storage losses (electric storage and coupled-with-tank cases)
-    storage = eff["electric_storage_losses"]
-    volume_l = float(storage["default_volume_l"])
-    cr = float(storage["cr_vertical_unknown_by_volume"]["100_200"])
-    hours_h = float(storage["standby_hours_per_year_h"])
-    delta_t_c = float(storage["storage_temperature_difference_c"])
-    # Cr is a 24 h loss coefficient -> delta_t / 24 per standby hour.
-    qgw_kwh = hours_h * (delta_t_c / 24.0) * volume_l * cr / 1000.0
-    rs = 1.0 / (1.0 + qgw_kwh * rd / dhw_needs_kwh) if dhw_needs_kwh > 0 else 1.0
+    heating_type = building.heating_system.generator_type
+    if gtype is DHWGeneratorType.COUPLED_TO_HEATING_SYSTEM and dhw_needs_kwh > 0:
+        if heating_type is HeatingGeneratorType.HEAT_PUMP_AIR_WATER:
+            group = "H3" if building.climate_zone is ClimateZone.H3 else "H1_H2"
+            bracket = str(
+                _bracket_by_age(
+                    "dual_service_heat_pump_cop", building.heating_system.generator_age_years
+                )
+            )
+            cop = float(eff["dual_service_heat_pump_cop"][group][bracket])
+            return UseConsumption(
+                final_energy_kwh=dhw_needs_kwh / (rd * cop),
+                energy_carrier=EnergyCarrier.ELECTRICITY,
+            )
+        if heating_type in _MIXED_BOILERS:
+            rg_rs = _mixed_boiler_rg_rs(building, dhw_needs_kwh)
+            return UseConsumption(
+                final_energy_kwh=dhw_needs_kwh / (rd * rg_rs),
+                energy_carrier=building.heating_system.energy_carrier,
+            )
+
+    # Electric tank (also the v1.1 treatment of the remaining coupled cases)
+    rs = _electric_tank_rs(building, dhw_needs_kwh, rd)
 
     if gtype is DHWGeneratorType.ELECTRIC_STORAGE:
         rg = 1.0

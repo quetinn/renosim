@@ -912,3 +912,56 @@ class TestV12FloorAndRegulation:
         data["dwelling_type"] = "apartment"
         data["apartment"] = {"position": "top"}
         assert run(payload(building=data))["insulation_obligations"] is None
+
+
+class TestClosuresUjn:
+    """v1.2 C1 / D-28: declared exterior protections stand for closures (Ujn)."""
+
+    def _windows(self, level: str) -> Any:
+        data = base_building_json()
+        data["summer"] = {**data.get("summer", {}), "solar_protections": level}
+        return building_from_json(data).windows
+
+    def test_levels(self) -> None:
+        full, partial, none, unknown = (
+            self._windows(x) for x in ("full", "partial", "none", "unknown")
+        )
+        assert [w.closure_delta_r_m2k_per_w for w in full] == [0.08]
+        assert [w.closure_delta_r_m2k_per_w for w in partial] == [0.08, 0.0]
+        assert sum(w.area_m2 for w in partial) == pytest.approx(full[0].area_m2)
+        assert [w.closure_delta_r_m2k_per_w for w in none] == [0.0]
+        assert [w.closure_delta_r_m2k_per_w for w in unknown] == [0.0]
+
+
+class TestLabelUncertainty:
+    """Label probabilities in the JSON output (docs/plan_incertitude_etiquette.md)."""
+
+    def test_baseline_and_scenarios(self) -> None:
+        out = run(payload(scenarios=[{"id": "roof", "measures": [{"type": "roof_insulation"}]}]))
+        base = out["baseline"]["conventional"]["label_uncertainty"]
+        assert sum(base["probabilities"].values()) == pytest.approx(1.0)
+        assert base["most_likely"] in base["probabilities"]
+        lo, hi = base["cep_interval_80_kwhep_m2"]
+        assert lo < out["baseline"]["conventional"]["primary_energy_kwh_m2"] < hi
+        assert base["calibrated_on_houses_only"] is False
+        after = out["scenarios"][0]["conventional"]["after"]["label_uncertainty"]
+        assert after is not None
+        assert out["baseline"]["personalized"] is None or (
+            out["baseline"]["personalized"]["label_uncertainty"] is None
+        )
+
+
+class TestEmbodiedCarbon:
+    """Embodied carbon of the works in the JSON output (D-30)."""
+
+    def test_scenario_and_previews(self) -> None:
+        out = run(payload(scenarios=[{"id": "roof", "measures": [{"type": "roof_insulation"}]}]))
+        emb = out["scenarios"][0]["embodied_carbon"]
+        assert emb["total_kgco2e"] > 0
+        assert emb["not_evaluated"] == []
+        assert emb["carbon_payback_years"] == pytest.approx(
+            emb["total_kgco2e"] / emb["annual_co2_savings_kg"]
+        )
+        assert out["measure_previews"]["roof_insulation"]["embodied_kgco2e"] == pytest.approx(
+            emb["total_kgco2e"]
+        )

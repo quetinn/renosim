@@ -83,12 +83,19 @@ from typing import Any, cast
 from renosim import SCHEMA_VERSION, __version__
 from renosim.economics import (
     HeatPumpSizing,
+    ScenarioAssessment,
     assess_scenario,
     heat_pump_sizing,
     measure_cost_range,
 )
+from renosim.embodied import (
+    carbon_payback_years,
+    measure_embodied_kgco2e,
+    scenario_embodied_kgco2e,
+)
 from renosim.envelope import (
     DEFAULT_CEILING_HEIGHT_M,
+    DEFAULT_CLOSURE_DELTA_R,
     default_insulation_layout,
     default_u_values,
     ground_floor_b,
@@ -152,6 +159,7 @@ from renosim.simulation import SimulationResult, simulate
 from renosim.summer_comfort import SummerComfortAssessment, assess_summer_comfort
 from renosim.systems import design_heat_load_kw
 from renosim.tables_io import load_table
+from renosim.uncertainty import label_uncertainty
 
 #: Exposed-perimeter fraction per adjacency (square footprint, 4 facades):
 #: each shared facade removes a quarter of the perimeter.
@@ -517,12 +525,8 @@ def building_from_json(data: Mapping[str, Any]) -> Building:
             u_value_w_per_m2k=floor_u,
             unheated_space_reduction_coefficient=floor_b,
         ),
-        windows=(
-            Window(
-                area_m2=window_area,
-                u_value_w_per_m2k=float(win["u_w_per_m2k"]),
-                solar_factor=float(win["solar_factor"]),
-            ),
+        windows=_windows_with_closures(
+            window_area, float(win["u_w_per_m2k"]), float(win["solar_factor"]), solar_protections
         ),
         heating_system=heating,
         heating_backup=heating_backup,
@@ -652,15 +656,37 @@ def _annual_cost(
     return total
 
 
+def _label_uncertainty_to_json(building: Building, result: SimulationResult) -> dict[str, Any]:
+    """Label probabilities measured against the ADEME DPE (D-29)."""
+    u = label_uncertainty(building, result.primary_energy_kwh_m2, result.co2_kg_m2, result.label)
+    return {
+        "probabilities": u.probabilities,
+        "most_likely": u.most_likely,
+        "cep_interval_80_kwhep_m2": list(u.cep_interval_80_kwhep_m2y),
+        "group": u.group,
+        "calibrated_on_houses_only": building.dwelling_type is not DwellingType.HOUSE,
+    }
+
+
 def _result_to_json(
-    result: SimulationResult, price_overrides: Mapping[str, float] | None = None
+    result: SimulationResult,
+    price_overrides: Mapping[str, float] | None = None,
+    building: Building | None = None,
 ) -> dict[str, Any]:
-    """Serialise a simulation result; labels are null on non-conventional runs."""
+    """Serialise a simulation result; labels are null on non-conventional runs.
+
+    ``building`` (conventional runs only) adds the label uncertainty.
+    """
     conventional = result.is_conventional
     env = result.envelope
     return {
         "is_conventional": conventional,
         "label": result.label if conventional else None,
+        "label_uncertainty": (
+            _label_uncertainty_to_json(building, result)
+            if conventional and building is not None
+            else None
+        ),
         "energy_class": result.energy_class if conventional else None,
         "climate_class": result.climate_class if conventional else None,
         "primary_energy_kwh_m2": result.primary_energy_kwh_m2,
@@ -691,6 +717,45 @@ def _result_to_json(
             "total_w_per_k": env.gv_w_per_k,
         },
     }
+
+
+def _embodied_to_json(
+    building: Building, measures: Sequence[RenovationMeasure], assessment: ScenarioAssessment
+) -> dict[str, Any]:
+    """Embodied carbon of a bundle and its carbon payback (D-30)."""
+    total, missing = scenario_embodied_kgco2e(building, measures)
+    savings = (assessment.before.co2_kg_m2 - assessment.after.co2_kg_m2) * building.living_area_m2
+    return {
+        "total_kgco2e": total,
+        "not_evaluated": missing,
+        "annual_co2_savings_kg": savings,
+        "carbon_payback_years": carbon_payback_years(total, savings),
+    }
+
+
+def _windows_with_closures(
+    area_m2: float, uw_w_per_m2k: float, solar_factor: float, protections: SolarProtectionLevel
+) -> tuple[Window, ...]:
+    """Windows with their closures for Ujn (3CL §3.3.3, v1.2 C1, D-28).
+
+    The exterior protections declared for summer comfort stand for closures
+    of unknown type (default delta R): on every window ("full"), on half of
+    the window area ("partial"), none otherwise ("none", "unknown").
+    """
+
+    def window(area: float, delta_r: float) -> Window:
+        return Window(
+            area_m2=area,
+            u_value_w_per_m2k=uw_w_per_m2k,
+            solar_factor=solar_factor,
+            closure_delta_r_m2k_per_w=delta_r,
+        )
+
+    if protections is SolarProtectionLevel.FULL:
+        return (window(area_m2, DEFAULT_CLOSURE_DELTA_R),)
+    if protections is SolarProtectionLevel.PARTIAL:
+        return (window(area_m2 / 2, DEFAULT_CLOSURE_DELTA_R), window(area_m2 / 2, 0.0))
+    return (window(area_m2, 0.0),)
 
 
 def _regulatory_check_to_json(check: RegulatoryCheck) -> dict[str, Any]:
@@ -797,6 +862,7 @@ def _assessment_to_json(
     investment_high_eur: float,
     living_area_m2: float,
     price_overrides: Mapping[str, float] | None,
+    building_after: Building | None = None,
 ) -> dict[str, Any]:
     cost_before = (
         before.annual_cost_eur
@@ -821,7 +887,7 @@ def _assessment_to_json(
         "annual_co2_savings_kg": (before.co2_kg_m2 - after.co2_kg_m2) * living_area_m2,
         "payback_years_low": payback_low,
         "payback_years_high": payback_high,
-        "after": _result_to_json(after, price_overrides),
+        "after": _result_to_json(after, price_overrides, building_after),
     }
 
 
@@ -976,6 +1042,7 @@ def run_simulation(payload_json: str) -> str:
                 assessment.investment_high_eur,
                 building.living_area_m2,
                 None,
+                assessment.building_after,
             ),
             "personalized": None,
             # The passive indicator can improve too (roof insulation, #16).
@@ -989,6 +1056,8 @@ def run_simulation(payload_json: str) -> str:
             ),
             # RT existante minimum performances of the envelope measures (v1.2).
             "regulatory_checks": _regulatory_checks_to_json(building, measures),
+            # Embodied carbon of the works (INIES default data, D-30).
+            "embodied_carbon": _embodied_to_json(building, measures, assessment),
         }
         if personalized is not None:
             after_perso = simulate(assessment.building_after, personalized, vintage)
@@ -1018,6 +1087,7 @@ def run_simulation(payload_json: str) -> str:
             "annual_savings_eur": preview.annual_savings_eur,
             "annual_energy_savings_kwh": preview.annual_energy_savings_kwh,
             "annual_co2_savings_kg": preview.annual_co2_savings_kg,
+            "embodied_kgco2e": measure_embodied_kgco2e(building, measure),
             "payback_years_low": (
                 preview.payback_years_low if math.isfinite(preview.payback_years_low) else None
             ),
@@ -1050,7 +1120,7 @@ def run_simulation(payload_json: str) -> str:
         "baseline": {
             # Heating power needed at the base temperature (3CL §15.2.2), kW.
             "design_heat_load_kw": design_heat_load_kw(building),
-            "conventional": _result_to_json(baseline_conventional),
+            "conventional": _result_to_json(baseline_conventional, building=building),
             "personalized": (
                 _result_to_json(baseline_personalized, price_overrides)
                 if baseline_personalized is not None

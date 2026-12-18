@@ -42,21 +42,21 @@ en bouquets : coût des travaux en fourchette, économies annuelles, temps de re
 
 Le moteur, en mode conventionnel, est confronté aux diagnostics officiels de maisons
 individuelles (jeu « DPE Logements existants depuis juillet 2021 », Licence Ouverte). La
-référence est la **version de méthode en vigueur** (DPE v2.6). Résultats de la v1.1 (note de
-validation v4, 27/11/2026), mesurés **une seule fois** sur un échantillon de test tiré au hasard,
-jamais utilisé pour régler le moteur :
+référence est la **version de méthode en vigueur** (DPE v2.6). Résultats de la v1.2 (plan de
+validation v1.2, 18/12/2026), mesurés **une seule fois** sur deux échantillons de test tirés au
+hasard, jamais utilisés pour régler le moteur :
 
-| Test v2 : 8 046 maisons, DPE v2.6 | v1.0 | **v1.1** | Critère |
-|---|---:|---:|---:|
-| Accord à ±1 classe | 93,2 % | **95,0 %** [94,5 ; 95,5] | 90 % ✔ |
-| ±1 classe, repondéré selon le parc | 86,4 % | **89,4 %** [87,5 ; 91,2] | 90 % (de peu) |
-| Accord exact | 55,5 % | 54,7 % | 60 % ✘ |
-| Biais moyen Cep (kWhep/m²/an) | +3,2 | +7,4 | — |
-| Avant 1948, ±1 classe | 76,2 % | 83,5 % | — |
+| Maisons, DPE v2.6 | v1.1 (test v2) | **v1.2 (test v2)** | **v1.2 (test v3, 10 190)** | Critère |
+|---|---:|---:|---:|---:|
+| Accord à ±1 classe | 95,0 % | **95,4 %** | **95,4 %** [94,9 ; 95,8] | 90 % ✔ |
+| ±1 classe, repondéré selon le parc | 89,4 % | **90,1 %** | **89,8 %** [88,2 ; 91,2] | 90 % (à la limite) |
+| Accord exact | 54,7 % | 56,6 % | 57,0 % [56,0 ; 57,9] | 60 % ✘ |
+| Biais moyen Cep (kWhep/m²/an) | +7,4 | +4,1 | +4,2 | — |
+| Avant 1948, ±1 classe | 83,5 % | 84,1 % | 85,1 % | — |
 
 *Intervalles de confiance à 95 % par bootstrap (1 000 tirages). Calibration sur un autre
 échantillon aléatoire de 11 192 maisons, selon un protocole écrit avant le réglage
-([plan](docs/recalibration_v1.1.md)).*
+([plan v1.1](docs/recalibration_v1.1.md), [plan v1.2](docs/plan_validation_v1.2.md)).*
 
 **Lecture.** Le critère à ±1 classe est atteint sur données indépendantes, et presque atteint une
 fois repondéré selon le parc réel. Les progrès de la v1.1 portent sur le bâti ancien et le
@@ -78,6 +78,13 @@ les versions de méthode) dans la [note de validation](validation/report/note_va
   air-eau, chaudière gaz à condensation, poêle à granulés), eau chaude (chauffe-eau
   thermodynamique ou couplage), ventilation (hygroréglable, double flux), protections solaires
   pour l'été.
+- **Étiquette avec son incertitude** : probabilité de chaque classe chez un diagnostiqueur, et
+  intervalle de consommation à 80 %. Ces probabilités sont mesurées sur 11 135 DPE ADEME, puis
+  vérifiées sur 10 190 autres maisons : l'étiquette annoncée la plus probable l'est vraiment dans
+  58 % des cas (60 % annoncés).
+- **Carbone gris des travaux** : émissions de fabrication, pose et fin de vie de chaque geste,
+  et nombre d'années d'émissions évitées pour les compenser. Valeurs par défaut de l'État dans
+  la base INIES : des majorants.
 - **Repères réglementaires** : alerte quand une isolation ou des fenêtres restent sous les
   performances minimales exigées pour des travaux, et rappel de l'obligation d'isoler lors d'un
   ravalement ou d'une réfection de toiture (avec les cas où elle ne s'applique pas).
@@ -170,11 +177,17 @@ quarto render validation/report
       anciens déterminés comme dans la méthode, puissance de chauffage et alerte PAC, puis une
       seule recalibration selon le protocole annoncé
 
-**Prochaines étapes** : volets en hiver (Ujn), ECS des PAC et appoint des PAC, choix ITE/ITI dans
-le geste murs, analyse du chauffage électrique.
+- [x] **v1.2** (18/12/2026) :
+  - isolation du plancher bas et repères réglementaires ;
+  - volets en hiver (Ujn) ;
+  - ECS des PAC double service, des ballons et des chaudières selon la méthode ;
+  - étiquette avec probabilités mesurées ;
+  - carbone gris des gestes (base INIES) ;
+  - une seule mesure finale, faite sur un nouvel échantillon de test.
 
-**Plus tard** : étiquette probabiliste (Monte-Carlo sur les entrées inconnues), carbone gris des
-travaux, parcours par étapes de type audit réglementaire, validation contre des consommations
+**Prochaines étapes** : bornes du calage M-14 par étiquette de qualité, appoint des PAC, choix ITE/ITI dans le geste murs.
+
+**Plus tard** : parcours par étapes de type audit réglementaire, validation contre des consommations
 réelles. Hors périmètre : DPE à l'immeuble, calcul des aides, photovoltaïque, VAN/TRI.
 
 ## Licence et données

@@ -25,6 +25,7 @@ import { PageActions } from "../ui/PageActions";
 import { Segmented, NumberInput } from "../form/fields";
 import { DpeBadge, DpeScale } from "./DpeScale";
 import { HouseLossMap } from "./HouseLossMap";
+import { LabelUncertainty } from "./LabelUncertainty";
 import { PrintHypotheses } from "./PrintHypotheses";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { SummerComfortCard } from "./SummerComfortCard";
@@ -305,6 +306,9 @@ export function ResultsScreen() {
                 </span>
               )}
             </div>
+            {conventional.label_uncertainty && (
+              <LabelUncertainty data={conventional.label_uncertainty} />
+            )}
           </section>
 
           <section aria-label="Chiffres clés" className="flex flex-col gap-4">

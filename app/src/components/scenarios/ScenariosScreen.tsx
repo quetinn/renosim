@@ -33,6 +33,7 @@ import {
 import { useEngine } from "../../pyodide/PyodideContext";
 import { useAppState } from "../../state/AppState";
 import type {
+  EmbodiedCarbon,
   HeatPumpSizing,
   InsulationMaterial,
   InsulationObligation,
@@ -47,6 +48,7 @@ import {
   formatInt,
   formatKgCo2,
   formatMonth,
+  formatOneDecimal,
   formatPayback,
 } from "../../utils/format";
 import { Button } from "../ui/Button";
@@ -478,6 +480,10 @@ export function ScenariosScreen() {
                         <span className="block font-normal">par an</span>
                       </th>
                       <th scope="col" className="px-4 py-3.5 text-right font-semibold">
+                        Carbone gris
+                        <span className="block font-normal">et retour carbone</span>
+                      </th>
+                      <th scope="col" className="px-4 py-3.5 text-right font-semibold">
                         Travaux
                         <span className="block font-normal">fourchette</span>
                       </th>
@@ -532,6 +538,9 @@ export function ScenariosScreen() {
                             {formatKgCo2(a.annual_co2_savings_kg)}
                           </td>
                           <td className="px-4 py-3.5 text-right tabular">
+                            <EmbodiedCell data={s.embodied_carbon} />
+                          </td>
+                          <td className="px-4 py-3.5 text-right tabular">
                             {formatEuroRange(a.investment_low_eur, a.investment_high_eur)}
                           </td>
                           <td className="px-4 py-3.5 text-right tabular">
@@ -565,6 +574,17 @@ export function ScenariosScreen() {
                   </span>
                 </p>
               )}
+
+              <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-faint">
+                <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
+                <span>
+                  Carbone gris : émissions de fabrication, transport, pose et fin de vie des
+                  matériaux et équipements, d'après les données par défaut de l'État dans la base
+                  INIES. Ces valeurs incluent un coefficient de sécurité : ce sont des majorants.
+                  Le retour carbone compte les années d'émissions évitées (calcul conventionnel)
+                  nécessaires pour les compenser.
+                </span>
+              </p>
 
               <HeatPumpSizingNote
                 sizing={(bouquet ?? scenarios.find((s) => s.heat_pump_sizing))?.heat_pump_sizing}
@@ -820,5 +840,28 @@ function HeatPumpSizingNote({
         auxquelles se rapporte le coût affiché.
       </span>
     </p>
+  );
+}
+
+/** Embodied carbon (t CO2e) of a scenario and its carbon payback (D-30). */
+function EmbodiedCell({ data }: { data: EmbodiedCarbon }) {
+  const tonnes = data.total_kgco2e / 1000;
+  const payback = data.carbon_payback_years;
+  const amount =
+    tonnes < 0.05 && data.not_evaluated.length > 0
+      ? "non évalué"
+      : `${formatOneDecimal(tonnes)} t CO₂e`;
+  let paybackText = "pas de gain CO₂";
+  if (payback !== null) {
+    paybackText =
+      payback > 30
+        ? "retour > 30 ans"
+        : `retour ${formatOneDecimal(payback)} an${payback >= 2 ? "s" : ""}`;
+  }
+  return (
+    <span className="inline-flex flex-col items-end">
+      <span>{amount}</span>
+      <span className="text-xs text-ink-faint">{paybackText}</span>
+    </span>
   );
 }

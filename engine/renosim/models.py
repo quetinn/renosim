@@ -294,16 +294,25 @@ class Window:
         Solar heat gain coefficient (facteur solaire Sw), dimensionless in [0, 1].
     unheated_space_reduction_coefficient
         The 3CL "b" coefficient (0-1); 1.0 for windows facing outside.
+    closure_delta_r_m2k_per_w
+        Additional resistance of the closures (shutters) in m2.K/W, one of the
+        3CL §3.3.3 columns (0.08, 0.15, 0.19, 0.25); 0 = no closure. With
+        closures the losses use Ujn instead of Uw (v1.2, C1).
     """
 
     area_m2: float
     u_value_w_per_m2k: float
     solar_factor: float
     unheated_space_reduction_coefficient: float = 1.0
+    closure_delta_r_m2k_per_w: float = 0.0
 
     def __post_init__(self) -> None:
         if self.area_m2 <= 0:
             raise ValueError(f"area_m2 must be positive, got {self.area_m2}")
+        if self.closure_delta_r_m2k_per_w < 0:
+            raise ValueError(
+                f"closure_delta_r_m2k_per_w must be >= 0, got {self.closure_delta_r_m2k_per_w}"
+            )
         if self.u_value_w_per_m2k <= 0:
             raise ValueError(f"u_value_w_per_m2k must be positive, got {self.u_value_w_per_m2k}")
         if not 0.0 <= self.solar_factor <= 1.0:
@@ -351,10 +360,40 @@ class DHWSystem:
         Final energy carrier consumed by the generator. Ignored when
         ``generator_type`` is :attr:`DHWGeneratorType.COUPLED_TO_HEATING_SYSTEM`, in
         which case the space-heating system's carrier applies.
+    electric_tank
+        Electric storage type for the loss coefficient Cr (3CL §11.6.2):
+        ``vertical_unknown`` (default), ``vertical_category_b``,
+        ``vertical_category_c``, ``horizontal`` or ``instantaneous`` (no
+        storage losses, §12.4.1). Only read for electric storage.
+    storage_volume_l
+        Storage volume (litres) of an electric tank or of the tank of a
+        boiler-coupled production; ``None`` = the conventional default
+        (tables/conventions.json ``dhw_defaults``).
     """
 
     generator_type: DHWGeneratorType
     energy_carrier: EnergyCarrier
+    electric_tank: str = "vertical_unknown"
+    storage_volume_l: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.electric_tank not in ELECTRIC_TANK_TYPES:
+            raise ValueError(
+                f"unknown electric_tank {self.electric_tank!r} (expected one of "
+                f"{ELECTRIC_TANK_TYPES})"
+            )
+        if self.storage_volume_l is not None and self.storage_volume_l <= 0:
+            raise ValueError(f"storage_volume_l must be positive, got {self.storage_volume_l}")
+
+
+#: Electric DHW storage types (3CL §11.6.2 Cr rows, §12.4.1 instantaneous).
+ELECTRIC_TANK_TYPES = (
+    "vertical_unknown",
+    "vertical_category_b",
+    "vertical_category_c",
+    "horizontal",
+    "instantaneous",
+)
 
 
 @dataclass(frozen=True, slots=True)

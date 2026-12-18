@@ -22,6 +22,10 @@
     "solar_orientation_shading_coefficient": {
       "value": 0.62,
       "source": "Coefficient orientation x masques appliqué à Σ A·Sw pour la surface sud équivalente (D-06). 0,5 calibré en Phase 3 ; 0,62 depuis la recalibration v1.1 du 27/11/2026 (docs/recalibration_v1.1.md, P4) : borne haute sourcée de la plage = moyenne des coefficients C1 verticaux des quatre orientations en saison de chauffe sans masque (§18.5, 0,56 à 0,62 selon la zone), seul paramètre de la grille à agir sur le biais (calibration v3 : biais brut +10,6 → +5,8, ±1 classe repondéré 89,9 → 90,5 %)."
+    },
+    "closure_delta_r_m2k_per_w": {
+      "value": 0.08,
+      "source": "ΔR des fermetures de type inconnu (plan de validation v1.2, Q1), colonne 0,08 de la table 3CL §3.3.3, calée sur les déperditions baies + portes des 5 666 logements à protections : rapport moteur/DPE 0,941 (0,15 : 0,887 ; 0,19 : 0,868 ; 0,25 : 0,821 ; sans fermeture : 1,038). validation/report/calibration_v1.2_grid.json, échantillon de calibration v3 (11 135 logements), 2026-12-18"
     }
   },
   "boiler_seasonal_blend": {
@@ -50,61 +54,168 @@
     "heat_pump_scop": {
       "unknown": "2008_2014",
       "rules": [
-        { "min_age_years": 18, "bracket": "before_2008" },
-        { "min_age_years": 11, "bracket": "2008_2014" },
-        { "min_age_years": 9, "bracket": "2015_2016" },
-        { "min_age_years": 0, "bracket": "after_2017" }
+        {
+          "min_age_years": 18,
+          "bracket": "before_2008"
+        },
+        {
+          "min_age_years": 11,
+          "bracket": "2008_2014"
+        },
+        {
+          "min_age_years": 9,
+          "bracket": "2015_2016"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": "after_2017"
+        }
       ]
     },
     "pellet_stove_rg": {
       "unknown": "after_2020_label",
       "rules": [
-        { "min_age_years": 15, "bracket": "before_2012_or_no_label" },
-        { "min_age_years": 7, "bracket": "2012_2019_label" },
-        { "min_age_years": 0, "bracket": "after_2020_label" }
+        {
+          "min_age_years": 15,
+          "bracket": "before_2012_or_no_label"
+        },
+        {
+          "min_age_years": 7,
+          "bracket": "2012_2019_label"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": "after_2020_label"
+        }
       ]
     },
     "wood_log_stove_rg": {
       "note": "Wood-log stoves, inserts, closed fireplaces and cookers, 3CL §13.1 (p.78): installed before 1990 / 1990-2004 / from 2005 (label or not) / from 2018 with label. Ages >= 9 y and < 22 y are taken as labelled 2005-2017 appliances (the form does not ask for the Flamme Verte label); unknown age -> the same middle bracket. Added 2026-11-27 (v1.1, deviation D-22).",
       "unknown": "2005_2017_label",
       "rules": [
-        { "min_age_years": 37, "bracket": "before_1990" },
-        { "min_age_years": 22, "bracket": "1990_2004" },
-        { "min_age_years": 9, "bracket": "2005_2017_label" },
-        { "min_age_years": 0, "bracket": "after_2018_label" }
+        {
+          "min_age_years": 37,
+          "bracket": "before_1990"
+        },
+        {
+          "min_age_years": 22,
+          "bracket": "1990_2004"
+        },
+        {
+          "min_age_years": 9,
+          "bracket": "2005_2017_label"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": "after_2018_label"
+        }
       ]
     },
     "wood_boiler_logs": {
       "note": "Wood-log (and chip) boilers, 3CL §13.2.2.3 (p.89-90), by installation year with reference year 2026. Unknown age -> 2013-2017. Added 2026-11-27 (v1.1, D-22).",
       "unknown": "2013_2017",
       "rules": [
-        { "min_age_years": 23, "bracket": "before_2004" },
-        { "min_age_years": 14, "bracket": "2004_2012" },
-        { "min_age_years": 9, "bracket": "2013_2017" },
-        { "min_age_years": 7, "bracket": "2018_2019" },
-        { "min_age_years": 0, "bracket": "after_2019" }
+        {
+          "min_age_years": 23,
+          "bracket": "before_2004"
+        },
+        {
+          "min_age_years": 14,
+          "bracket": "2004_2012"
+        },
+        {
+          "min_age_years": 9,
+          "bracket": "2013_2017"
+        },
+        {
+          "min_age_years": 7,
+          "bracket": "2018_2019"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": "after_2019"
+        }
       ]
     },
     "wood_boiler_pellets": {
       "note": "Wood-pellet boilers, 3CL §13.2.2.3 (p.89-90), by installation year with reference year 2026. Unknown age -> 2013-2019. Added 2026-11-27 (v1.1, D-22).",
       "unknown": "2013_2019",
       "rules": [
-        { "min_age_years": 32, "bracket": "before_1995" },
-        { "min_age_years": 23, "bracket": "1995_2003" },
-        { "min_age_years": 14, "bracket": "2004_2012" },
-        { "min_age_years": 7, "bracket": "2013_2019" },
-        { "min_age_years": 0, "bracket": "after_2019" }
+        {
+          "min_age_years": 32,
+          "bracket": "before_1995"
+        },
+        {
+          "min_age_years": 23,
+          "bracket": "1995_2003"
+        },
+        {
+          "min_age_years": 14,
+          "bracket": "2004_2012"
+        },
+        {
+          "min_age_years": 7,
+          "bracket": "2013_2019"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": "after_2019"
+        }
       ]
     },
     "standard_boiler_derating": {
       "unknown": null,
       "rules": [
-        { "min_age_years": 45, "bracket": "before_1980" },
-        { "min_age_years": 35, "bracket": "1981_1990" },
-        { "min_age_years": 0, "bracket": null }
+        {
+          "min_age_years": 45,
+          "bracket": "before_1980"
+        },
+        {
+          "min_age_years": 35,
+          "bracket": "1981_1990"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": null
+        }
       ]
     },
     "condensing_boiler_recent_max_age_years": 10,
-    "no_thermostatic_valves_min_age_years": 25
+    "no_thermostatic_valves_min_age_years": 25,
+    "dual_service_heat_pump_cop": {
+      "note": "Heating heat pump also producing DHW, 3CL §14.2 COP brackets (installed before 2010 / 2010-2014 / from 2015) with reference year 2026. Unknown age -> 2010-2014 (consistent with the heating SCOP default 2008-2014). Added 2026-12-18 (v1.2, C2).",
+      "unknown": "2010_2014",
+      "rules": [
+        {
+          "min_age_years": 17,
+          "bracket": "before_2010"
+        },
+        {
+          "min_age_years": 12,
+          "bracket": "2010_2014"
+        },
+        {
+          "min_age_years": 0,
+          "bracket": "after_2015"
+        }
+      ]
+    }
+  },
+  "dhw_defaults": {
+    "note": "Default storage of DHW systems when the volume is not given, calibrated per docs/plan_validation_v1.2.md §4 (Q2-Q4) on conso_ecs_ef of the calibration sample v3.",
+    "electric_tank_volume_l": {
+      "value": 200,
+      "source": "Q2 : 200 l, rapport moteur/DPE 0,996 sur 1 081 ballons verticaux de catégorie inconnue (150 l : 0,908 ; 250 l : 1,064). validation/report/calibration_v1.2_grid.json, échantillon de calibration v3 (11 135 logements), 2026-12-18"
+    },
+    "boiler_tank_volume_l": {
+      "gas": {
+        "value": null,
+        "source": "Q3 : pas de ballon (chaudières gaz surtout mixtes instantanées), rapport 0,909 sur 1 979 logements (75 l : 1,299). validation/report/calibration_v1.2_grid.json, échantillon de calibration v3 (11 135 logements), 2026-12-18"
+      },
+      "fuel_oil_and_wood": {
+        "value": 75,
+        "source": "Q4 : ballon de 75 l, rapport 0,982 sur 1 271 logements (sans ballon : 0,741 ; 100 l : 1,023). validation/report/calibration_v1.2_grid.json, échantillon de calibration v3 (11 135 logements), 2026-12-18"
+      }
+    }
   }
 }

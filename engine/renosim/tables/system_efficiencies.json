@@ -398,7 +398,40 @@
         "100_200": 0.23,
         "200_300": 0.22,
         "gt_300": 0.22
-      }
+      },
+      "source_v12": "Annexe 1 (méthode de calcul 3CL-DPE 2021) de l'arrêté du 31 mars 2021, texte d'octobre 2021, §11.6.2 (table Cr par type, catégorie et volume, p.75) et §11.6.3 (Rs, numérateur 1,08 pour les ballons verticaux de catégorie C ou 3 étoiles), §12.4.1 (chauffe-eau électrique instantané : ballon sans pertes de stockage, p.77). Lu le 2026-12-18.",
+      "volume_class_upper_bounds_l": [
+        100,
+        200,
+        300
+      ],
+      "cr_by_tank_type": {
+        "horizontal": [
+          0.39,
+          0.33,
+          0.3,
+          0.3
+        ],
+        "vertical_unknown": [
+          0.32,
+          0.23,
+          0.22,
+          0.22
+        ],
+        "vertical_category_b": [
+          0.27,
+          0.22,
+          0.2,
+          0.18
+        ],
+        "vertical_category_c": [
+          0.25,
+          0.2,
+          0.18,
+          0.16
+        ]
+      },
+      "category_c_rs_numerator": 1.08
     },
     "gas_water_heater_rg": {
       "before_1990": 0.81,
@@ -436,6 +469,30 @@
     "district_heating_substation": {
       "rs_rg_insulated": 0.9,
       "rs_rg_uninsulated": 0.75
+    },
+    "dual_service_heat_pump_cop": {
+      "source": "Annexe 1 (méthode de calcul 3CL-DPE 2021) de l'arrêté du 31 mars 2021, texte d'octobre 2021, §14.2 « Chauffe-eau thermodynamique à accumulation » (p.95), ligne « PAC double service » ; Iecs = 1/(Rd*COP), performance du ballon incluse dans le COP. Lu le 2026-12-18.",
+      "H1_H2": {
+        "before_2010": 2.0,
+        "2010_2014": 2.1,
+        "after_2015": 2.3
+      },
+      "H3": {
+        "before_2010": 2.3,
+        "2010_2014": 2.4,
+        "after_2015": 2.6
+      }
+    },
+    "accumulation_tank_losses": {
+      "source": "Annexe 1 (méthode de calcul 3CL-DPE 2021) de l'arrêté du 31 mars 2021, texte d'octobre 2021, §11.6.1 « Pertes de stockage des ballons d'accumulation » (p.74) : Qg,w [Wh] = 67662 * Vs^0,55. Lu le 2026-12-18.",
+      "coefficient_wh": 67662.0,
+      "exponent": 0.55
+    },
+    "mixed_boiler_production": {
+      "source": "Annexe 1 (méthode de calcul 3CL-DPE 2021) de l'arrêté du 31 mars 2021, texte d'octobre 2021, §14.1 (p.93) et §14.1.2 « Production mixte par chaudière gaz, fioul, bois » (p.94) : Rg*Rs = 1 / (1/Rpn + (1790*QP0 + Qg,w)/Becs + 6970*0,5*Pveil/Becs), QP0 et Pveil en W, Becs et Qg,w en Wh. Lu le 2026-12-18.",
+      "operating_hours_h": 1790,
+      "pilot_hours_h": 6970,
+      "pilot_factor": 0.5
     }
   },
   "lighting": {
@@ -559,5 +616,157 @@
     "source": "Annexe 1 3CL-DPE 2021 consolidée (rt-re-batiment.developpement-durable.gouv.fr), §16.1 Consommation d'éclairage (Cecl), p.102-103 : C = 0,9 (commande par interrupteur), Pecl = 1,4 W/m², Nh_j = heures de fonctionnement de l'éclairage par mois et zone climatique (lever/coucher du soleil croisés avec les heures d'occupation). Totaux annuels publiés : H1a 1500, H1b 1445, H1c 1476, H2a 1500, H2b 1531, H2c 1566, H2d 1566, H3 1506 h.",
     "date_accessed": "2026-11-25",
     "history": "Until 2026-11-25 a single 'national average' of 2123 h was used (D-10), which overestimated lighting by ~41 % against the published DPE (validation note v2.1 §5.4)."
+  },
+  "boiler_standby_losses": {
+    "source": "Annexe 1 (méthode de calcul 3CL-DPE 2021) de l'arrêté du 31 mars 2021, texte d'octobre 2021, §13.2.2 « Valeurs par défaut des caractéristiques des chaudières gaz et fioul » (p.86-87) : QP0 en % de Pn et puissance de veilleuse par type et ancienneté ; §13.2.2.3 chaudières bois (p.89-90) : QP0 [kW] = a * Pn * Pn^e. Lu le 2026-12-18.",
+    "note": "Rules by installation year (reference year of conventions.generator_age_brackets minus the age); first rule whose 'until_year' is >= the year wins, null = no upper bound. 'ef' = QP0 % = E + F*log10(Pn) for boilers from 2016 (E 1.75, F -0.55: fan or air-circulation device in the combustion circuit, the usual case of recent boilers; without fan E 2.5, F -0.8). Pilot powers are the table's 'si veilleuse' values, assumed present when given. Low-temperature boilers before 1991 take the 1991-2000 row; standard_boiler covers the 'classique' rows before 1991. Unknown age: installation year 'unknown_year'.",
+    "unknown_year": 2005,
+    "ef_from_2016": {
+      "e": 1.75,
+      "f": -0.55
+    },
+    "gas": {
+      "standard_boiler": [
+        {
+          "until_year": 1980,
+          "qp0_pct": 4.0,
+          "pilot_w": 240
+        },
+        {
+          "until_year": 1985,
+          "qp0_pct": 2.0,
+          "pilot_w": 150
+        },
+        {
+          "until_year": 1990,
+          "qp0_pct": 1.5,
+          "pilot_w": 150
+        },
+        {
+          "until_year": 2000,
+          "qp0_pct": 1.2,
+          "pilot_w": 120
+        },
+        {
+          "until_year": 2015,
+          "qp0_pct": 1.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": null,
+          "qp0_pct": "ef",
+          "pilot_w": 0
+        }
+      ],
+      "low_temperature_boiler": [
+        {
+          "until_year": 2000,
+          "qp0_pct": 1.2,
+          "pilot_w": 120
+        },
+        {
+          "until_year": 2015,
+          "qp0_pct": 1.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": null,
+          "qp0_pct": "ef",
+          "pilot_w": 0
+        }
+      ],
+      "condensing_boiler": [
+        {
+          "until_year": 1985,
+          "qp0_pct": 1.0,
+          "pilot_w": 150
+        },
+        {
+          "until_year": 2000,
+          "qp0_pct": 1.0,
+          "pilot_w": 120
+        },
+        {
+          "until_year": 2015,
+          "qp0_pct": 1.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": null,
+          "qp0_pct": 0.5,
+          "pilot_w": 0
+        }
+      ]
+    },
+    "fuel_oil": {
+      "standard_boiler": [
+        {
+          "until_year": 1969,
+          "qp0_pct": 4.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": 1975,
+          "qp0_pct": 3.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": 1980,
+          "qp0_pct": 2.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": 2015,
+          "qp0_pct": 1.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": null,
+          "qp0_pct": "ef",
+          "pilot_w": 0
+        }
+      ],
+      "low_temperature_boiler": [
+        {
+          "until_year": 2015,
+          "qp0_pct": 1.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": null,
+          "qp0_pct": "ef",
+          "pilot_w": 0
+        }
+      ],
+      "condensing_boiler": [
+        {
+          "until_year": 2015,
+          "qp0_pct": 1.0,
+          "pilot_w": 0
+        },
+        {
+          "until_year": null,
+          "qp0_pct": 0.5,
+          "pilot_w": 0
+        }
+      ]
+    },
+    "wood": [
+      {
+        "until_year": 1977,
+        "a": 0.08,
+        "e": -0.27
+      },
+      {
+        "until_year": 1994,
+        "a": 0.07,
+        "e": -0.3
+      },
+      {
+        "until_year": null,
+        "a": 0.085,
+        "e": -0.4
+      }
+    ]
   }
 }

@@ -62,6 +62,9 @@ font partie de la v1.0 et priment sur les exclusions du §2.2 pour les points co
 - **v1.2 (demande du 18/12/2026)** : huitième geste « isolation du plancher bas » (D-26) et
   repères réglementaires informatifs — performances minimales de la RT existante et obligation
   d'isoler lors d'un ravalement ou d'une réfection de toiture (D-27). Aucun calcul d'aide.
+  Valorisation (même demande, périmètre « valorisation » choisi par l'auteur) : probabilités
+  d'étiquette mesurées contre la base ADEME (D-29) et carbone gris des gestes avec retour
+  carbone, d'après les données par défaut de l'État dans la base INIES (D-30).
 - **Convention datée** : coefficient d'énergie primaire de l'électricité selon le calendrier
   réglementaire (D-13), prix conventionnels du DPE en vigueur, coûts indexés sur l'indice BT01.
 

@@ -249,10 +249,22 @@ export interface EnvelopeBreakdown {
   total_w_per_k: number;
 }
 
+/** Label probabilities measured against ADEME DPE (engine uncertainty.py, D-29). */
+export interface LabelUncertainty {
+  probabilities: Record<DpeClass, number>;
+  most_likely: DpeClass;
+  /** 10th-90th percentile of the primary energy, kWhep/(m2.yr). */
+  cep_interval_80_kwhep_m2: [number, number];
+  group: string;
+  calibrated_on_houses_only: boolean;
+}
+
 export interface SimulationResult {
   is_conventional: boolean;
   /** Null on personalized runs: the DPE label always comes from the conventional run. */
   label: DpeClass | null;
+  /** Null on personalized runs. */
+  label_uncertainty: LabelUncertainty | null;
   energy_class: DpeClass | null;
   climate_class: DpeClass | null;
   primary_energy_kwh_m2: number;
@@ -314,6 +326,19 @@ export interface ScenarioOutput {
   heat_pump_sizing: HeatPumpSizing | null;
   /** RT existante checks of the scenario's envelope measures, by measure type (v1.2). */
   regulatory_checks: Partial<Record<MeasureType, RegulatoryCheck>>;
+  /** Embodied carbon of the works, INIES default data (upper bounds, D-30). */
+  embodied_carbon: EmbodiedCarbon;
+}
+
+/** Embodied carbon of a scenario's works (engine embodied.py, D-30). */
+export interface EmbodiedCarbon {
+  total_kgco2e: number;
+  /** Measures without a sourced value (e.g. solar protections). */
+  not_evaluated: MeasureType[];
+  /** Conventional annual CO2 savings, kg/yr. */
+  annual_co2_savings_kg: number;
+  /** Null when the scenario saves no CO2. */
+  carbon_payback_years: number | null;
 }
 
 /** Comparison of an envelope measure with the RT existante minimum (v1.2). */
@@ -350,6 +375,8 @@ export interface MeasurePreview {
   annual_savings_eur: number;
   annual_energy_savings_kwh: number;
   annual_co2_savings_kg: number;
+  /** Null when no sourced value exists for the measure (D-30). */
+  embodied_kgco2e: number | null;
   payback_years_low: number | null;
   payback_years_high: number | null;
   after_label: DpeClass | null;
