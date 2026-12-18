@@ -1,0 +1,103 @@
+# Plan de validation v1.2 (préparé le 18/12/2026)
+
+Ce document fixe, **avant tout changement du moteur**, ce que la v1.2 modifie, ce qui peut être
+calé et sur quoi, et comment se fait la mesure finale. Il reprend le protocole de la v1.1
+(`docs/recalibration_v1.1.md`) : calage sur l'échantillon de calibration seulement, une seule
+mesure finale, pas de retour en arrière. Il ne sera modifié que pour consigner des résultats.
+
+Source des formules : annexe 1 de l'arrêté du 31 mars 2021, méthode 3CL-DPE 2021 (texte de la
+version d'octobre 2021, relu le 18/12/2026 ; numéros de paragraphe de cette version). La version
+consolidée citée dans les tables n'a pas pu être rouverte (Légifrance et rt-re-batiment
+inaccessibles aux outils) ; les paragraphes utilisés ci-dessous n'ont pas été modifiés depuis
+à notre connaissance, point à revérifier sur la version consolidée avant publication.
+
+## 1. Échantillons
+
+| Rôle | Fichier (non versionné) | Usage |
+|---|---|---|
+| Calibration v3 | `data/dpe_calib_v3.jsonl` (+ `.extra.jsonl`) | diagnostic et calage des paramètres du §4 |
+| Test v2 | `data/dpe_test_v2.jsonl` | mesure finale, comparaison appariée v1.1 / v1.2 (déjà mesuré une fois avec la v1.1, jamais utilisé pour régler) |
+| Test v3 | à tirer **au moment de la mesure finale**, même commande que la calibration v3, en excluant tous les échantillons existants | mesure finale sur données jamais vues |
+
+## 2. Mesure de départ (moteur v1.1, 0.8.0)
+
+- Mesure finale v1.1 sur le test v2 : `validation/report/results_v8_final_test_v2.json`.
+- Calibration v3 avec le moteur v1.1 : `validation/report/results_v8_calib_v3_final.json`.
+- Diagnostic ECS et auxiliaires par équipement (`validation/diagnose_dhw_aux.py`) :
+  `validation/report/diagnosis_dhw_aux_calib_v3_v11.json`. Rapports moteur / DPE (énergie
+  finale) :
+
+| Équipement d'ECS (calibration v3) | Lignes | Moteur / DPE |
+|---|---:|---:|
+| Ballon électrique vertical, catégorie B | 3 636 | 0,97 |
+| Chaudière gaz à condensation | 1 550 | 1,09 |
+| Ballon électrique vertical, catégorie inconnue | 1 081 | 1,00 |
+| Ballon électrique vertical, catégorie C | 920 | 1,11 |
+| **PAC double service** | 630 | **3,39** |
+| Chauffe-eau thermodynamique (air extérieur, ambiant, extrait) | 1 233 | 0,98 à 1,11 |
+| Chaudières fioul (standard, basse température, condensation, classique) | 1 077 | 0,80 à 0,89 |
+| Chaudière bois granulés | 181 | 0,70 |
+| Ballon électrique horizontal | 124 | 0,86 |
+
+ECS au total ×1,02, auxiliaires au total ×0,99. Écarts d'auxiliaires notables : ventilation
+« mécanique sur conduit existant » ×0,21 à ×0,27 et libellé absent ×0,36 (mapping) ; PAC
+air/air ×0,70 à ×0,83 ; chaudières fioul classiques ×1,14 à ×1,19.
+
+## 3. Changements de conformité (sans paramètre libre)
+
+Chacun suit le texte officiel ; il est gardé quel que soit son effet sur les métriques.
+
+| # | Changement | Référence | Effet attendu |
+|---|---|---|---|
+| C1 | **Ujn** : U des baies avec fermetures = Ujn lu dans la table officielle (interpolation sur Uw) à partir de ΔR | §3.3.3 (p.30-32) ; « si présence de protections, Ubaie = Ujn » (§3.3) | baisse des déperditions des baies équipées de volets |
+| C2 | **ECS par PAC double service** : Iecs = 1/(Rd·COP), COP de la table 14.2 (H1-H2 : 2 / 2,1 / 2,3 ; H3 : 2,3 / 2,4 / 2,6 selon la période), sans pertes de stockage séparées | §14.2 (p.95) | corrige l'écart ×3,4 |
+| C3 | **Ballons électriques** : Cr selon le type (horizontal, vertical catégorie B, C, inconnue) et le volume ; numérateur 1,08 de Rs pour la catégorie C ; chauffe-eau électrique instantané sans pertes de stockage | §11.6.2-11.6.3 (p.75), §12.4.1 (p.77) | ballons C et horizontaux |
+| C4 | **ECS par chaudière (production mixte)** : Rg·Rs = 1 / (1/Rpn + (1790·QP0 + Qg,w)/Becs + 6970·0,5·Pveil/Becs), Rpn, QP0 et Pveil des tables par défaut des chaudières gaz et fioul ; pertes d'un ballon d'accumulation Qg,w = 67 662·Vs^0,55 (et non plus la formule des ballons électriques) ; accumulateur gaz §14.1.3 | §14.1.2-14.1.3, §11.6.1, §13.2.2 | chaudières gaz, fioul, bois |
+| M-15 | Mapping (validation seulement) : libellés « PAC double service », « chauffe-eau électrique instantané », catégories de ballons, « accumulateur gaz », « ventilation mécanique sur conduit existant » (traitée comme une VMC simple flux autoréglable de la période indiquée) | — | lecture plus fidèle des DPE |
+| M-16 | Mapping : `protection_solaire_exterieure = 1` lu comme présence de fermetures pour Ujn (C1) | — | — |
+
+## 4. Paramètres autorisés à bouger (calés sur la calibration v3, jamais sur un test)
+
+Les données ADEME ne donnent ni le type de fermeture, ni la présence ou le volume d'un ballon.
+Ces entrées inconnues reçoivent une valeur par défaut, calée comme à l'étape A de la v1.1 :
+**sur une grandeur intermédiaire publiée par les DPE, jamais sur la consommation totale ni
+l'étiquette.**
+
+| # | Paramètre | Plage autorisée | Source de la plage | Calé sur |
+|---|---|---|---|---|
+| Q1 | ΔR des fermetures quand le type est inconnu | 0,08 ; 0,15 ; 0,19 ; 0,25 m²·K/W | les quatre colonnes de la table §3.3.3 | `deperditions_baies_vitrees` des logements avec protections (rapport moteur / DPE le plus proche de 1) |
+| Q2 | Volume par défaut d'un ballon électrique | 100 à 300 l (pas de 50 l) | classes de volume de la table Cr §11.6.2 | `conso_ecs_ef` des ballons électriques verticaux de catégorie inconnue |
+| Q3 | Ballon d'une production mixte par chaudière gaz : absent ou volume | absent ; 75 à 200 l (pas de 25 l) | §11.6 : « s'il n'y a pas de stockage, Qg,w = 0 » ; volumes usuels des ballons de chaudière | `conso_ecs_ef` des chaudières gaz |
+| Q4 | Idem pour les chaudières fioul et bois | idem | idem | `conso_ecs_ef` des chaudières fioul et bois |
+
+Règle de choix : rapport agrégé moteur / DPE le plus proche de 1 ; à 0,01 près, la valeur la
+plus simple (absence de ballon, puis le plus petit volume). Chaque essai est journalisé dans
+`validation/report/calibration_v1.2_grid.json`.
+
+Rien d'autre ne bouge : les constantes calées en v1.1 (coefficient solaire 0,62, facteurs M-14,
+surface de baies, pondération des chaudières) restent figées.
+
+## 5. Recherche, sans effet sur la mesure finale
+
+- **R1. Annexe 8.2 face à M-14** : confronter les facteurs empiriques d'étiquette de qualité
+  d'isolation (M-14) aux seuils officiels de l'annexe 8.2 de l'arrêté DPE, si le texte peut
+  être relu. Conclusion consignée dans la note, sans recalage.
+- **R2. Coefficient solaire d'été (D-20)** : calculer les C1 officiels de mai à septembre
+  (§18.5) et mesurer leur effet sur la campagne refroidissement. Adopté seulement si le texte
+  impose des C1 mensuels pour le besoin de froid ; dans ce cas c'est un changement de
+  conformité (comme C1-C4).
+
+## 6. Méthode et mesure finale
+
+1. Coder C1 à C4, M-15 et M-16, avec tests calculés à la main.
+2. Diagnostic sur la calibration v3 (`diagnose_dhw_aux.py`, `diagnose_envelope.py`,
+   `run_validation.py`), puis calage de Q1 à Q4 selon le §4.
+3. Consigner les résultats de calibration dans ce document (§7), **avant** la mesure finale.
+4. **Mesure finale, une seule fois** : test v2 (apparié avec la v1.1) et test v3 tiré à ce
+   moment ; métriques brutes et repondérées selon le parc, intervalles bootstrap (1 000
+   tirages, graine 2026). Aucun retour en arrière.
+5. Note de validation v5, chiffres de l'app et du README, nouvelle version du moteur.
+
+## 7. Résultats (à compléter avant la mesure finale)
+
+*Vide à la rédaction du plan.*
