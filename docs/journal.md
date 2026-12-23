@@ -967,3 +967,9 @@ sourcée n'est disponible.
   changent pas.
 - D-30, CLAUDE.md §2.3, README. Moteur 0.12.0.
 
+
+## 2026-12-23 — Lien avec le portfolio
+
+**Fait :** bandeau « Un projet de Noé Quetin » avec retour vers le portfolio
+(`PortfolioBanner.tsx`, masqué à l'impression) et aperçu de partage Open Graph
+(`app/public/apercu.jpg`). Moteur inchangé. `npm run build` passe.

@@ -30,7 +30,10 @@ export function Header({ onOpenMethod }: { onOpenMethod: () => void }) {
             <span className="sm:hidden">Méthode</span>
           </button>
           {view === "landing" && (
-            <Button onClick={() => setView("form")}>Simuler mon logement</Button>
+            <Button className="max-[359px]:hidden" onClick={() => setView("form")}>
+              <span className="sm:hidden">Simuler</span>
+              <span className="hidden sm:inline">Simuler mon logement</span>
+            </Button>
           )}
         </div>
       </div>
