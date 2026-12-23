@@ -4,6 +4,7 @@ import { Landing } from "./components/landing/Landing";
 import { Footer } from "./components/layout/Footer";
 import { Header } from "./components/layout/Header";
 import { MethodPanel } from "./components/layout/MethodPanel";
+import { PortfolioBanner } from "./components/layout/PortfolioBanner";
 import { ResultsScreen } from "./components/results/ResultsScreen";
 import { ScenariosScreen } from "./components/scenarios/ScenariosScreen";
 import { useAppState } from "./state/AppState";
@@ -14,6 +15,7 @@ function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <PortfolioBanner />
       <Header onOpenMethod={() => setMethodOpen(true)} />
       <main className="flex-1">
         {view === "landing" && <Landing onOpenMethod={() => setMethodOpen(true)} />}
