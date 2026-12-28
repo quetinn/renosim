@@ -32,6 +32,7 @@ import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING, heatingChange } 
 import type { WallMaterialChoice } from "../../state/model";
 import type { InsulationMaterial } from "../../types/schema";
 import { Button } from "../ui/Button";
+import { HouseModel } from "../house3d/HouseModel";
 import { InfoTip } from "../ui/InfoTip";
 import { Field, NumberInput, RadioCards, Segmented, type Option } from "../form/fields";
 
@@ -211,6 +212,8 @@ export function Wizard() {
 
   const zone = climateZoneFromPostalCode(form.postalCode);
   const canContinue = step === 0 ? zone !== null : true;
+  // The 3D model only knows how to draw houses (no apartment view yet).
+  const showModel = step > 0 && form.dwellingType === "house";
 
   const go = (delta: number) => {
     setDirection(delta);
@@ -226,7 +229,7 @@ export function Wizard() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className={`mx-auto px-4 py-10 sm:px-6 ${showModel ? "max-w-3xl lg:max-w-6xl" : "max-w-3xl"}`}>
       {/* Stepper */}
       <ol className="flex items-center gap-1 sm:gap-2" aria-label="Étapes du parcours">
         {STEPS.map((label, i) => {
@@ -264,7 +267,17 @@ export function Wizard() {
         })}
       </ol>
 
-      <div className="relative mt-8 overflow-hidden">
+      <div
+        className={
+          showModel ? "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6" : ""
+        }
+      >
+      {showModel && (
+        <div className="sticky top-[4.5rem] z-30 mt-6 lg:top-20 lg:order-2 lg:mt-8">
+          <HouseModel editable={step === 3} startOpen={step > 1} />
+        </div>
+      )}
+      <div className={`relative overflow-hidden lg:mt-8 ${showModel ? "mt-4" : "mt-8"}`}>
         <AnimatePresence mode="wait" custom={direction}>
           <motion.section
             key={step}
@@ -656,6 +669,7 @@ export function Wizard() {
             )}
           </motion.section>
         </AnimatePresence>
+      </div>
       </div>
 
       {/* Navigation */}

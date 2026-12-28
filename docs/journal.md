@@ -974,6 +974,20 @@ sourcée n'est disponible.
 (`PortfolioBanner.tsx`, masqué à l'impression) et aperçu de partage Open Graph
 (`app/public/apercu.jpg`). Moteur inchangé. `npm run build` passe.
 
+## 2026-12-28 — Essai : maquette 3D dans le formulaire (non publié)
+
+**Fait :** maison 3D dessinée d'après l'état du formulaire (`app/src/components/house3d/`), à côté
+du parcours dès l'étape 2. À l'étape « Systèmes », cinq emplacements (chauffage, poêle d'appoint,
+eau chaude, ventilation, climatisation) écrivent dans le même `FormState` : le formulaire reste la
+seule source, la maquette ne garde aucun état. Sans WebGL, une liste de boutons la remplace.
+Moteur et schéma JSON inchangés.
+
+**Écart au brief (§6.1) à valider :** nouvelle dépendance `three`, chargée seulement à l'ouverture
+du formulaire (environ 138 ko compressés).
+
+**Limites :** formes simples aux dimensions estimées, maisons seulement, type de vitrage, matériau
+et sous-sol non dessinés.
+
 ## 2026-12-29 — Corrections du bilan des sites
 
 **Fait (interface seulement, moteur inchangé) :**
