@@ -7,18 +7,20 @@
 import * as THREE from "three";
 import type { FormState } from "../../state/model";
 import {
-  Palette,
   buildEquipment,
   buildGarden,
   buildHouse,
   houseShape,
   ridgeHeight,
   slotAnchors,
+  slotViews,
   type Equipment,
   type House,
   type HouseShape,
   type Side,
+  type SlotView,
 } from "./houseGeometry";
+import { Palette } from "./shapes";
 import type { SlotId } from "./slots";
 
 const SIDE_NORMAL: Record<Side, [number, number]> = {
@@ -29,6 +31,7 @@ const SIDE_NORMAL: Record<Side, [number, number]> = {
 };
 const START = { azimuth: 0.5, elevation: 0.38 };
 const POP_MS = 420;
+const TRAVEL_MS = 550;
 
 export interface ViewerCallbacks {
   onMarkers: (positions: Record<SlotId, { x: number; y: number }>) => void;
@@ -65,6 +68,20 @@ export class HouseViewer {
   private elevation = START.elevation;
   private pops = new Map<THREE.Object3D, number>();
   private frame = 0;
+  private views: Record<SlotId, SlotView> | null = null;
+  private focused: SlotId | null = null;
+  /** Angles to come back to when the close-up ends. */
+  private before: { azimuth: number; elevation: number } | null = null;
+  private seen = { target: new THREE.Vector3(), distance: 0 };
+  private travel: {
+    start: number;
+    target: THREE.Vector3;
+    distance: number;
+    azimuth: number;
+    elevation: number;
+    toAzimuth: number;
+    toElevation: number;
+  } | null = null;
   private drag: { x: number; y: number; moved: boolean } | null = null;
 
   constructor(
@@ -130,6 +147,11 @@ export class HouseViewer {
       if (!first && before.get(e.slot) !== e.key && !this.calm.matches) this.startPop(e.group);
     }
     this.anchors = slotAnchors(form, shape);
+    const last = this.focused && this.views?.[this.focused];
+    this.views = slotViews(form, shape);
+    const next = this.focused && this.views[this.focused];
+    // The new machine may stand elsewhere: outside instead of inside, say.
+    if (last && next && last.point.distanceTo(next.point) > 0.05) this.goTo(next);
     this.requestRender(true);
   }
 
@@ -138,7 +160,35 @@ export class HouseViewer {
     this.requestRender(true);
   }
 
+  /** Close-up on one place of the house, or back to the whole house. */
+  setFocus(slot: SlotId | null) {
+    if (slot === this.focused || !this.views) return;
+    if (slot && !this.focused) this.before = { azimuth: this.azimuth, elevation: this.elevation };
+    this.focused = slot;
+    this.goTo(slot ? this.views[slot] : (this.before ?? START));
+  }
+
+  private goTo(to: { azimuth: number; elevation: number }) {
+    if (this.calm.matches) {
+      this.travel = null;
+      this.azimuth = to.azimuth;
+      this.elevation = to.elevation;
+    } else {
+      this.travel = {
+        start: performance.now(),
+        target: this.seen.target.clone(),
+        distance: this.seen.distance,
+        azimuth: this.azimuth,
+        elevation: this.elevation,
+        toAzimuth: to.azimuth,
+        toElevation: to.elevation,
+      };
+    }
+    this.requestRender(true);
+  }
+
   resetView() {
+    this.travel = null;
     this.azimuth = START.azimuth;
     this.elevation = START.elevation;
     this.requestRender(true);
@@ -211,27 +261,40 @@ export class HouseViewer {
       if (t === 1) this.pops.delete(object);
     }
 
+    // Fit a sphere: the house and its near garden, or one machine.
+    const top = ridgeHeight(shape);
+    const view = this.focused && this.views ? this.views[this.focused] : null;
+    const radius = view?.radius ?? Math.hypot(shape.half * 1.22 + 0.7, top / 2);
+    const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
+    const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
+    let distance = (0.95 * radius) / Math.sin(Math.min(vertical, horizontal * 0.92));
+    const target = view ? view.point.clone() : new THREE.Vector3(0.25, top * 0.46, 0);
+    if (this.travel) {
+      const { travel } = this;
+      const t = Math.min(1, (now - travel.start) / TRAVEL_MS);
+      const k = t * t * (3 - 2 * t);
+      target.lerpVectors(travel.target, target, k);
+      distance = THREE.MathUtils.lerp(travel.distance, distance, k);
+      this.azimuth = THREE.MathUtils.lerp(travel.azimuth, travel.toAzimuth, k);
+      this.elevation = THREE.MathUtils.lerp(travel.elevation, travel.toElevation, k);
+      if (t === 1) this.travel = null;
+    }
+    this.seen = { target, distance };
     const direction = new THREE.Vector3(
       Math.sin(this.azimuth) * Math.cos(this.elevation),
       Math.sin(this.elevation),
       Math.cos(this.azimuth) * Math.cos(this.elevation),
     );
-    // Fit a sphere around the house and its near garden in both directions.
-    const top = ridgeHeight(shape);
-    const radius = Math.hypot(shape.half * 1.22 + 0.7, top / 2);
-    const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
-    const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
-    const distance = (0.95 * radius) / Math.sin(Math.min(vertical, horizontal * 0.92));
-    const target = new THREE.Vector3(0.25, top * 0.46, 0);
     camera.position.copy(target).addScaledVector(direction, distance);
     camera.lookAt(target);
     camera.updateMatrixWorld();
 
     // Open view: remove the facades (and roof slope) that face the camera.
+    const open = this.open || Boolean(view?.indoor);
     for (const side of Object.keys(SIDE_NORMAL) as Side[]) {
       const [nx, nz] = SIDE_NORMAL[side];
       const facing = nx * direction.x + nz * direction.z > 0.12;
-      const visible = !(this.open && facing);
+      const visible = !(open && facing);
       for (const part of house.sides[side]) {
         if (part.visible !== visible) {
           part.visible = visible;
@@ -246,6 +309,7 @@ export class HouseViewer {
     this.renderer.render(this.scene, camera);
     this.reportMarkers(anchors);
     if (this.pops.size) this.requestRender(true);
+    else if (this.travel) this.requestRender();
   };
 
   private reportMarkers(anchors: Record<SlotId, THREE.Vector3>) {
@@ -301,6 +365,7 @@ export class HouseViewer {
   // ── Interaction ────────────────────────────────────────────────────────────
 
   private turn(dx: number, dy: number) {
+    this.travel = null;
     this.azimuth -= dx;
     this.elevation = Math.min(1.2, Math.max(0.08, this.elevation + dy));
     this.requestRender();

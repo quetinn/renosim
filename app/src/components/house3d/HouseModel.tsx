@@ -63,6 +63,7 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
   useEffect(() => setOpen(startOpen), [startOpen]);
   useEffect(() => viewerRef.current?.update(form), [form, status, editable]);
   useEffect(() => viewerRef.current?.setOpen(open), [open, status]);
+  useEffect(() => viewerRef.current?.setFocus(active), [active, status]);
   useEffect(() => {
     if (!editable) setActive(null);
   }, [editable]);
@@ -122,7 +123,11 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
                   aria-expanded={selected}
                   aria-label={`${s.title} : ${currentLabel(s)}. ${empty ? "Ajouter" : "Modifier"}`}
                   title={`${s.title} : ${currentLabel(s)}`}
-                  className="absolute left-0 top-0 grid h-11 w-11 cursor-pointer place-items-center rounded-full"
+                  className={`absolute left-0 top-0 grid h-11 w-11 cursor-pointer place-items-center rounded-full transition-opacity ${
+                    // The close-up shows the machine itself, not its markers.
+                    active ? "pointer-events-none opacity-0" : ""
+                  }`}
+                  tabIndex={active ? -1 : undefined}
                 >
                   <span
                     className={`relative grid h-9 w-9 place-items-center rounded-full border-2 shadow-card transition-colors ${

@@ -985,8 +985,12 @@ Moteur et schéma JSON inchangés.
 **Écart au brief (§6.1) à valider :** nouvelle dépendance `three`, chargée seulement à l'ouverture
 du formulaire (environ 138 ko compressés).
 
-**Limites :** formes simples aux dimensions estimées, maisons seulement, type de vitrage, matériau
-et sous-sol non dessinés.
+**Équipements (29/12) :** dix modèles dessinés aux cotes de fiches fabricants, citées dans
+`equipmentModels.ts` (formes et cotes validées par l'auteur). La vue se rapproche de l'équipement
+quand on ouvre ses choix. Chaque équipement ne compte qu'un maillage par matériau.
+
+**Limites :** radiateurs, chaudières fioul et bois et chauffe-eau gaz restent des formes simples aux
+dimensions estimées ; maisons seulement ; type de vitrage, matériau et sous-sol non dessinés.
 
 ## 2026-12-29 — Corrections du bilan des sites
 

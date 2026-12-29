@@ -1,7 +1,7 @@
 /**
  * Simple-shape 3D house drawn from the guided-form state. Metres; x = east,
  * y = up, z = south; the ridge runs along x. It is an illustration: nothing
- * here is sent to the engine, and equipment sizes are visual estimates.
+ * here is sent to the engine. Equipment is drawn in equipmentModels.ts.
  */
 
 import * as THREE from "three";
@@ -11,6 +11,23 @@ import {
   type FormState,
   type InsulationChoice,
 } from "../../state/model";
+import {
+  AIR_CON_OUTDOOR,
+  HEAT_PUMP_OUTDOOR,
+  HEAT_RECOVERY,
+  electricTank,
+  extractFan,
+  gasBoiler,
+  heatPumpTank,
+  heatRecoveryUnit,
+  hydraulicModule,
+  logStove,
+  outdoorUnit,
+  pelletStove,
+  splitUnit,
+  type OutdoorSize,
+} from "./equipmentModels";
+import { Builder, Palette, mergeByMaterial, type ColorName } from "./shapes";
 import type { SlotId } from "./slots";
 
 export type Side = "south" | "north" | "east" | "west";
@@ -22,86 +39,6 @@ const EAVES = 0.35;
 const VERGE = 0.25;
 /** Front edge of the cut slabs, as a fraction of the half-width. */
 const CUT = -0.42;
-
-const COLORS = {
-  render: 0xfffaf0,
-  plaster: 0xf6efe1,
-  slab: 0xd6cebc,
-  parquet: 0xd9b98c,
-  roof: 0x1c5d3f,
-  roofUnder: 0xb99a72,
-  shutter: 0x2e7d54,
-  door: 0x12402b,
-  frame: 0xffffff,
-  glass: 0xa9c9dc,
-  insulation: 0xe9a13b,
-  chimney: 0xbb4d2c,
-  neighbour: 0xe4ddcf,
-  white: 0xfafaf7,
-  grey: 0x9aa5a0,
-  dark: 0x33403a,
-  ember: 0xff8a3c,
-  copper: 0xc47a45,
-  water: 0x4c7ea8,
-  wood: 0xa8794d,
-  leaf: 0x5f9a6f,
-} as const;
-type ColorName = keyof typeof COLORS;
-
-/** Shared materials, created once per viewer. */
-export class Palette {
-  private readonly cache = new Map<ColorName, THREE.MeshStandardMaterial>();
-  get(name: ColorName): THREE.MeshStandardMaterial {
-    let material = this.cache.get(name);
-    if (!material) {
-      material = new THREE.MeshStandardMaterial({ color: COLORS[name], roughness: 0.85 });
-      if (name === "glass") material.setValues({ roughness: 0.2, transparent: true, opacity: 0.6 });
-      if (name === "ember") material.setValues({ emissive: 0xff6a1c, emissiveIntensity: 0.8 });
-      this.cache.set(name, material);
-    }
-    return material;
-  }
-  dispose() {
-    this.cache.forEach((m) => m.dispose());
-  }
-}
-
-class Builder {
-  constructor(
-    readonly palette: Palette,
-    readonly group = new THREE.Group(),
-  ) {}
-  mesh(geometry: THREE.BufferGeometry, color: ColorName): THREE.Mesh {
-    const mesh = new THREE.Mesh(geometry, this.palette.get(color));
-    mesh.castShadow = color !== "glass";
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
-    return mesh;
-  }
-  /** Box from its min corner to its max corner. */
-  box(color: ColorName, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) {
-    return this.mesh(
-      new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate(
-        (x0 + x1) / 2,
-        (y0 + y1) / 2,
-        (z0 + z1) / 2,
-      ),
-      color,
-    );
-  }
-  tube(color: ColorName, r: number, x: number, y0: number, y1: number, z: number) {
-    return this.mesh(
-      new THREE.CylinderGeometry(r, r, y1 - y0, 24).translate(x, (y0 + y1) / 2, z),
-      color,
-    );
-  }
-  pipe(color: ColorName, r: number, points: [number, number, number][]) {
-    const path = new THREE.CurvePath<THREE.Vector3>();
-    const v = points.map((p) => new THREE.Vector3(...p));
-    for (let i = 1; i < v.length; i++) path.add(new THREE.LineCurve3(v[i - 1], v[i]));
-    return this.mesh(new THREE.TubeGeometry(path, 12 * (v.length - 1), r, 8), color);
-  }
-}
 
 // ── Dimensions ───────────────────────────────────────────────────────────────
 
@@ -177,6 +114,9 @@ function openings(s: HouseShape, side: Side): Opening[] {
     for (let i = 0; i < n; i++) {
       const u = -s.half + (width * (i + 0.5)) / n;
       const base = SLAB + level * s.storey;
+      // Blank wall behind the boiler and the tank (the north side is seen from behind).
+      const x = -u;
+      if (side === "north" && level === 0 && x > 0.38 * s.half - 0.4 - w / 2 && x < 0.72 * s.half + 0.4 + w / 2) continue;
       const door = side === "south" && level === 0 && i === Math.floor(n / 2);
       list.push(
         door
@@ -398,54 +338,26 @@ export interface Equipment {
 function stove(b: Builder, s: HouseShape, pellets: boolean) {
   const [x, z] = [-0.42 * s.half, -0.3 * s.half];
   const y = SLAB;
-  const w = pellets ? 0.27 : 0.33;
   b.box("slab", x - 0.6, x + 0.6, y, y + 0.03, z - 0.5, z + 0.65);
-  b.box("dark", x - w, x + w, y + 0.03, y + (pellets ? 1.1 : 0.95), z - 0.24, z + 0.24);
-  b.box("ember", x - w + 0.08, x + w - 0.08, y + 0.38, y + 0.76, z + 0.24, z + 0.26);
-  if (!pellets) {
-    for (const [dx, dy] of [[0, 0.09], [0.17, 0.09], [0.085, 0.23]]) {
-      b.mesh(
-        new THREE.CylinderGeometry(0.075, 0.075, 0.34, 14)
-          .rotateX(Math.PI / 2)
-          .translate(x + 0.62 + dx, y + dy, z),
-        "wood",
-      );
-    }
-  }
+  b.place(pellets ? pelletStove(b.palette) : logStove(b.palette), x, y + 0.03, z);
   const roof = roofHeightAt(s, z);
-  b.tube("dark", 0.09, x, y + 0.9, roof, z);
+  if (pellets) b.pipe("iron", 0.04, [[x, y + 0.25, z - 0.2], [x, y + 0.25, z - 0.32], [x, roof, z - 0.32]]);
+  else b.tube("iron", 0.075, x, y + 0.86, roof, z - 0.04);
   const top = ridgeHeight(s) + 0.6;
   b.box("chimney", x - 0.28, x + 0.28, roof - 0.25, top, z - 0.28, z + 0.28);
   b.box("slab", x - 0.34, x + 0.34, top, top + 0.08, z - 0.34, z + 0.34);
 }
 
 /** Outdoor unit, facing away from the house. `rank` keeps two units apart. */
-function outdoorUnit(b: Builder, s: HouseShape, rank: number, tall: boolean) {
-  const g = new Builder(b.palette);
-  const [w, h] = tall ? [0.55, 1.05] : [0.42, 0.66];
-  g.box("slab", -w - 0.08, w + 0.08, 0, 0.08, -0.26, 0.26);
-  g.box("white", -w, w, 0.14, 0.14 + h, -0.18, 0.18);
-  for (const x of [-w + 0.08, w - 0.16]) g.box("dark", x, x + 0.08, 0.08, 0.14, -0.18, 0.18);
-  const r = h * 0.36;
-  const [cx, cy] = [-w * 0.2, 0.14 + h / 2];
-  g.mesh(new THREE.CylinderGeometry(r, r, 0.02, 32).rotateX(Math.PI / 2).translate(cx, cy, 0.185), "dark");
-  for (let i = 0; i < 3; i++) {
-    g.mesh(
-      new THREE.CircleGeometry(r * 0.88, 10, (i * 2 * Math.PI) / 3, 1).translate(cx, cy, 0.2),
-      "grey",
-    );
-  }
-  for (const k of [0.35, 0.68, 1]) {
-    g.mesh(new THREE.TorusGeometry(r * k, 0.008, 6, 36).translate(cx, cy, 0.215), "white");
-  }
+function outdoor(b: Builder, s: HouseShape, rank: number, size: OutdoorSize) {
   const { x, z, south } = outdoorSpot(s, rank);
-  g.group.position.set(x, 0, z);
-  g.group.rotation.y = south ? 0 : Math.PI / 2;
-  b.group.add(g.group);
-  // Refrigerant line back to the wall.
-  b.pipe("copper", 0.03, south
-    ? [[x, 0.35, z], [x, 0.35, s.half - 0.1]]
-    : [[x, 0.35, z], [s.half - 0.1, 0.35, z]]);
+  b.place(outdoorUnit(b.palette, size), x, 0, z, south ? 0 : Math.PI / 2);
+  // Pipes back to the wall.
+  for (const d of [-0.04, 0.04]) {
+    b.pipe("copper", 0.02, south
+      ? [[x + d, 0.3, z], [x + d, 0.3, s.half - 0.1]]
+      : [[x, 0.3, z + d], [s.half - 0.1, 0.3, z + d]]);
+  }
 }
 
 /** East garden, or front garden when the east wall is shared. */
@@ -461,8 +373,7 @@ function indoorSplit(b: Builder, s: HouseShape) {
   const y = SLAB + s.storey - SLAB - 0.62;
   const z = -s.half + WALL + s.walls + 0.02;
   const x = -0.12 * s.half;
-  b.box("white", x - 0.42, x + 0.42, y, y + 0.3, z, z + 0.22);
-  b.box("grey", x - 0.36, x + 0.36, y + 0.03, y + 0.06, z + 0.22, z + 0.23);
+  b.place(splitUnit(b.palette), x, y, z);
 }
 
 function heating(b: Builder, s: HouseShape, form: FormState) {
@@ -476,11 +387,11 @@ function heating(b: Builder, s: HouseShape, form: FormState) {
   switch (form.heating) {
     case "gas_standard":
     case "gas_condensing":
-      b.box("white", x - 0.22, x + 0.22, y + 1.15, y + 1.9, wall, wall + 0.36);
-      b.box("dark", x - 0.1, x + 0.1, y + 1.24, y + 1.32, wall + 0.36, wall + 0.37);
-      b.pipe("copper", 0.025, [[x - 0.1, y + 1.15, wall + 0.1], [x - 0.1, y, wall + 0.1]]);
-      b.pipe("copper", 0.025, [[x + 0.1, y + 1.15, wall + 0.1], [x + 0.1, y, wall + 0.1]]);
-      flue(wall + 0.18, y + 1.9);
+      b.place(gasBoiler(b.palette), x, y + 1.15, wall);
+      for (const d of [-0.12, -0.04, 0.04, 0.12]) {
+        b.pipe("copper", 0.014, [[x + d, y + 1.1, wall + 0.12], [x + d, y, wall + 0.12]]);
+      }
+      flue(wall + 0.17, y + 1.88);
       break;
     case "oil_boiler":
     case "wood_boiler":
@@ -497,13 +408,14 @@ function heating(b: Builder, s: HouseShape, form: FormState) {
     case "electric_joule":
       break; // only the radiators below
     case "heat_pump_air_water":
-      outdoorUnit(b, s, 0, true);
-      b.box("white", x - 0.24, x + 0.24, y + 0.85, y + 1.75, wall, wall + 0.34);
-      b.box("water", x - 0.1, x + 0.1, y + 1.45, y + 1.58, wall + 0.34, wall + 0.35);
-      b.pipe("copper", 0.03, [[x, y + 0.85, wall + 0.12], [x, y + 0.1, wall + 0.12]]);
+      outdoor(b, s, 0, HEAT_PUMP_OUTDOOR);
+      b.place(hydraulicModule(b.palette), x, y + 0.9, wall);
+      for (const d of [-0.14, -0.06, 0.06, 0.14]) {
+        b.pipe("copper", 0.016, [[x + d, y + 0.85, wall + 0.14], [x + d, y, wall + 0.14]]);
+      }
       break;
     case "heat_pump_air_air":
-      outdoorUnit(b, s, 0, false);
+      outdoor(b, s, 0, AIR_CON_OUTDOOR);
       indoorSplit(b, s);
       break;
     case "wood_pellet_stove":
@@ -534,41 +446,75 @@ function heating(b: Builder, s: HouseShape, form: FormState) {
 function waterHeater(b: Builder, s: HouseShape, type: FormState["dhw"]) {
   const y = SLAB;
   const x = 0.38 * s.half;
+  const clear = s.storey - SLAB;
   const wall = -s.half + WALL + s.walls + 0.02;
   if (type === "electric_storage") {
-    b.tube("white", 0.27, x, y + 0.75, y + 2.05, wall + 0.3);
-    b.box("grey", x - 0.2, x + 0.2, y + 1, y + 1.06, wall, wall + 0.1);
-    b.pipe("water", 0.022, [[x - 0.1, y + 0.75, wall + 0.3], [x - 0.1, y, wall + 0.3]]);
-    b.pipe("chimney", 0.022, [[x + 0.1, y + 0.75, wall + 0.3], [x + 0.1, y, wall + 0.3]]);
+    const base = y + Math.min(0.55, clear - 1.5);
+    b.place(electricTank(b.palette), x, base, wall);
+    b.pipe("copper", 0.014, [[x - 0.08, base - 0.06, wall + 0.3], [x - 0.08, y, wall + 0.3]]);
+    b.pipe("copper", 0.014, [[x + 0.08, base - 0.06, wall + 0.3], [x + 0.08, y, wall + 0.3]]);
   } else if (type === "heat_pump_water_heater") {
-    b.tube("white", 0.32, x, y + 0.04, y + 1.4, wall + 0.36);
-    b.tube("shutter", 0.325, x, y + 1.4, y + 1.85, wall + 0.36);
-    for (const h of [1.5, 1.6, 1.7]) b.tube("dark", 0.33, x, y + h, y + h + 0.03, wall + 0.36);
+    b.place(heatPumpTank(b.palette), x, y, wall);
+    // Air in and out through the back wall.
+    const up = y + Math.max(1.85, clear - 0.2);
+    for (const d of [-0.15, 0.15]) {
+      b.pipe("casing", 0.08, [[x + d, y + 1.68, wall + 0.34], [x + d, up, wall + 0.34], [x + d, up, wall - 0.05]]);
+    }
   } else if (type === "gas_storage_or_instant") {
     b.box("white", x - 0.18, x + 0.18, y + 1.2, y + 1.85, wall, wall + 0.26);
     b.box("ember", x - 0.05, x + 0.05, y + 1.3, y + 1.36, wall + 0.26, wall + 0.27);
   }
 }
 
+/** Place of the ventilation unit: it must fit under the roof, behind the cut. */
+function atticSpot(s: HouseShape, type: FormState["ventilation"]) {
+  const x = 0.12 * s.half;
+  const floor = eavesHeight(s);
+  if (type !== "balanced_heat_recovery") {
+    return { x, y: floor + s.roof, z: -0.6 * s.half, h: 0.4 };
+  }
+  const { h, d } = HEAT_RECOVERY;
+  const deepest = s.half - (h + 0.12) / Math.tan(PITCH) - d / 2;
+  return { x, y: floor, z: -clamp(-CUT * s.half + d / 2 + 0.03, 0.2, Math.max(0.2, deepest)), h };
+}
+
 function ventilation(b: Builder, s: HouseShape, type: FormState["ventilation"]) {
   if (type === "natural") return;
-  const dual = type === "balanced_heat_recovery";
-  const y = eavesHeight(s) + s.roof;
-  const x = 0.12 * s.half;
-  const [w, h] = dual ? [0.45, 0.42] : [0.24, 0.28];
-  const z = -0.68 * s.half;
-  b.box(dual ? "white" : "grey", x - w, x + w, y, y + h, z - 0.3, z + 0.3);
-  const vents: [number, ColorName][] = dual ? [[-0.28, "water"], [0.28, "chimney"]] : [[0, "grey"]];
-  for (const [dx, color] of vents) {
-    const top = ridgeHeight(s) + 0.3;
-    b.tube(color, 0.08, x + dx, y + h, top, z);
-    b.tube("dark", 0.15, x + dx, top, top + 0.07, z);
-    // Duct running along the attic floor to the ceiling vents.
-    const side = dx || -1;
-    b.pipe(color, 0.07, [
-      [x + Math.sign(side) * w, y + 0.12, z],
-      [x + Math.sign(side) * (w + 0.3 * s.half), y + 0.12, z],
-    ]);
+  const { x, y, z } = atticSpot(s, type);
+  const top = ridgeHeight(s) + 0.3;
+  const outlet = (color: ColorName, dx: number, from: number, dz = 0) => {
+    b.tube(color, 0.08, x + dx, from, top, z + dz);
+    b.tube("dark", 0.15, x + dx, top, top + 0.07, z + dz);
+  };
+  const run = 0.32 * s.half;
+  if (type === "balanced_heat_recovery") {
+    const { w, d, h } = HEAT_RECOVERY;
+    b.box("wood", x - w / 2 - 0.05, x + w / 2 + 0.05, y - 0.03, y, z - d / 2 - 0.05, z + d / 2 + 0.03);
+    b.place(heatRecoveryUnit(b.palette), x, y, z);
+    // Outside pair up to the roof, indoor pair down to the attic floor.
+    outlet("water", -w * 0.28, y + h + 0.05, -d * 0.22);
+    outlet("chimney", w * 0.28, y + h + 0.05, -d * 0.22);
+    for (const [side, color] of [[-1, "water"], [1, "chimney"]] as const) {
+      const [near, far] = [x + side * w * 0.28, x + side * (w / 2 + 0.14)];
+      b.pipe(color, 0.07, [
+        [near, y + h + 0.05, z + d * 0.22],
+        [near, y + h + 0.16, z + d * 0.22],
+        [far, y + h + 0.16, z + d * 0.22],
+        [far, y + s.roof + 0.09, z + d * 0.22],
+        [far + side * run, y + s.roof + 0.09, z + d * 0.22],
+      ]);
+    }
+  } else {
+    b.place(extractFan(b.palette), x, y + 0.03, z);
+    outlet("casing", 0, y + 0.31);
+    for (const side of [-1, 1]) {
+      b.pipe("casing", 0.05, [
+        [x + side * 0.2, y + 0.17, z],
+        [x + side * 0.36, y + 0.17, z],
+        [x + side * 0.5, y + 0.06, z],
+        [x + side * (0.5 + run), y + 0.06, z],
+      ]);
+    }
   }
 }
 
@@ -593,6 +539,7 @@ export function buildEquipment(form: FormState, s: HouseShape, palette: Palette)
   const add = (slot: Equipment["slot"], key: string, draw: (b: Builder) => void) => {
     const b = new Builder(palette);
     draw(b);
+    mergeByMaterial(b.group);
     b.group.userData.slot = slot;
     list.push({ slot, key, group: b.group });
   };
@@ -608,7 +555,7 @@ export function buildEquipment(form: FormState, s: HouseShape, palette: Palette)
   }
   if (form.airConditioning && !sharesSplit(form)) {
     add("cooling", "split", (b) => {
-      outdoorUnit(b, s, 1, false);
+      outdoor(b, s, 1, AIR_CON_OUTDOOR);
       indoorSplit(b, s);
     });
   }
@@ -621,11 +568,12 @@ export function slotAnchors(form: FormState, s: HouseShape): Record<SlotId, THRE
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const back = -s.half + WALL + 0.4;
   const spot = outdoorSpot(s, 0);
+  const attic = atticSpot(s, form.ventilation);
   const cool = outdoorSpot(s, 1);
   const hearth = V(-0.42 * s.half, SLAB + 1.75, -0.3 * s.half);
   const outside = form.heating === "heat_pump_air_water" || form.heating === "heat_pump_air_air";
   const heatingAnchor = outside
-    ? V(spot.x, 1.75, spot.z)
+    ? V(spot.x, 1.15, spot.z)
     : form.heating === "wood_pellet_stove" || form.heating === "wood_log_stove"
       ? hearth
       : form.heating === "electric_joule"
@@ -635,10 +583,62 @@ export function slotAnchors(form: FormState, s: HouseShape): Record<SlotId, THRE
     heating: heatingAnchor,
     stove: hearth,
     dhw: V(0.38 * s.half, SLAB + 2.2, back),
-    ventilation: V(0.12 * s.half, eavesHeight(s) + s.roof + 1.05, -0.68 * s.half),
+    ventilation: V(attic.x, attic.y + attic.h + 0.45, attic.z),
     cooling: sharesSplit(form)
       ? V(-0.12 * s.half, s.storey - 0.45, back)
       : V(cool.x, 1.1, cool.z),
+  };
+}
+
+export interface SlotView {
+  point: THREE.Vector3;
+  /** Radius of the sphere to frame, metres. */
+  radius: number;
+  azimuth: number;
+  elevation: number;
+  indoor: boolean;
+}
+
+/** Close-up of each slot, used while its choices are open. */
+export function slotViews(form: FormState, s: HouseShape): Record<SlotId, SlotView> {
+  const a = slotAnchors(form, s);
+  const at = (p: THREE.Vector3, y: number, radius: number): SlotView => ({
+    point: new THREE.Vector3(p.x, y, p.z),
+    radius,
+    azimuth: 0.5,
+    elevation: 0.24,
+    indoor: true,
+  });
+  const outside = (p: THREE.Vector3): SlotView => ({
+    ...at(p, 0.42, 0.8),
+    azimuth: isShared(s, "east") ? 0.5 : 1.05,
+    indoor: false,
+  });
+  const heating = (): SlotView => {
+    switch (form.heating) {
+      case "heat_pump_air_water":
+      case "heat_pump_air_air":
+        return outside(a.heating);
+      case "wood_pellet_stove":
+      case "wood_log_stove":
+        return at(a.heating, SLAB + 0.62, 0.9);
+      case "electric_joule":
+        return at(a.heating, SLAB + 0.45, 0.9);
+      case "oil_boiler":
+      case "wood_boiler":
+      case "wood_pellet_boiler":
+        return at(a.heating, SLAB + 0.75, 1.1);
+      default:
+        return at(a.heating, SLAB + 1.35, 0.95);
+    }
+  };
+  const attic = atticSpot(s, form.ventilation);
+  return {
+    heating: heating(),
+    stove: at(a.stove, SLAB + 0.62, 0.9),
+    dhw: at(a.dhw, SLAB + 1.1, 1.2),
+    ventilation: at(a.ventilation, attic.y + attic.h * 0.6, 0.95),
+    cooling: sharesSplit(form) ? at(a.cooling, s.storey - 0.45, 0.75) : outside(a.cooling),
   };
 }
 
