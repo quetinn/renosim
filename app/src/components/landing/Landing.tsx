@@ -125,7 +125,7 @@ export function Landing({ onOpenMethod }: { onOpenMethod: () => void }) {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6">
           <Reveal className="text-center sm:text-left">
             <p className="font-display text-4xl font-semibold text-pine">
-              <CountUp value={8046} />
+              <CountUp value={10190} />
             </p>
             <p className="mt-1 text-sm text-ink-soft">
               DPE officiels récents (méthode en vigueur) tirés au hasard dans la base ADEME,
@@ -134,11 +134,12 @@ export function Landing({ onOpenMethod }: { onOpenMethod: () => void }) {
           </Reveal>
           <Reveal delay={0.1} className="text-center sm:text-left">
             <p className="font-display text-4xl font-semibold text-pine">
-              <CountUp value={95.0} format={(v) => `${v.toFixed(1).replace(".", ",")} %`} />
+              <CountUp value={95.4} format={(v) => `${v.toFixed(1).replace(".", ",")} %`} />
             </p>
             <p className="mt-1 text-sm text-ink-soft">
-              d'étiquettes prédites à ±1 classe du diagnostic officiel (plus fiable pour le gaz,
-              le bois et les maisons de 1975 à 2012)
+              d'étiquettes prédites à une classe près du diagnostic officiel, dont{" "}
+              <strong className="text-ink">57 % exactement</strong> (plus fiable pour le gaz, le
+              bois et les maisons construites après 1975)
             </p>
           </Reveal>
           <Reveal delay={0.2} className="text-center sm:text-left">

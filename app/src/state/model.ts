@@ -121,6 +121,14 @@ export const HEATING_AGE_YEARS: Record<HeatingAgeChoice, number | null> = {
   unknown: null,
 };
 
+/**
+ * Another generator is another machine: the age given for the previous one no
+ * longer applies, so it goes back to "unknown" until the user answers again.
+ */
+export function heatingChange(form: FormState, heating: HeatingChoice): Partial<FormState> {
+  return heating === form.heating ? {} : { heating, heatingAge: "unknown" };
+}
+
 export type InsulationChoice =
   | { state: "uninsulated" | "period_default" | "renovated" }
   | { state: "known_r"; material: InsulationMaterial; thicknessCm: number };

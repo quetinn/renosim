@@ -30,7 +30,7 @@ export function PageActions() {
   };
 
   return (
-    <div className="flex items-center gap-1 print:hidden">
+    <div className="flex flex-wrap items-center gap-1 print:hidden">
       <Button variant="ghost" onClick={() => void copyLink()}>
         {copied ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
         {copied ? "Lien copié !" : "Partager"}

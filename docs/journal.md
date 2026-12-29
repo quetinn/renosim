@@ -973,3 +973,17 @@ sourcée n'est disponible.
 **Fait :** bandeau « Un projet de Noé Quetin » avec retour vers le portfolio
 (`PortfolioBanner.tsx`, masqué à l'impression) et aperçu de partage Open Graph
 (`app/public/apercu.jpg`). Moteur inchangé. `npm run build` passe.
+
+## 2026-12-29 — Corrections du bilan des sites
+
+**Fait (interface seulement, moteur inchangé) :**
+- Téléphone : les écrans de résultats et de scénarios ne débordent plus (360 et 390 px), les
+  sélecteurs sur plusieurs lignes gardent une forme lisible, chaque écran s'ouvre en haut de page.
+- Le bouquet « Sortie du fioul » devient « Sortie du gaz » pour une maison au gaz et disparaît
+  pour les autres énergies.
+- Moteur ou calcul en échec : message en français, erreur brute repliée sous « Détail technique ».
+  L'écran des scénarios l'affiche aussi, au lieu d'un chargement sans fin.
+- Changer de chauffage remet son âge sur « Je ne sais pas » : une PAC n'hérite plus des
+  « Plus de 15 ans » de l'ancienne chaudière.
+- Accueil : chiffres de la v1.2 (10 190 DPE, 95,4 % à une classe près, dont 57 % exactement).
+  La page affichait encore ceux de la v1.1 (8 046 DPE, 95,0 %).

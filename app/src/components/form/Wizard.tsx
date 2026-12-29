@@ -28,7 +28,7 @@ import {
 } from "../../i18n/fr";
 import { useAppState } from "../../state/AppState";
 import type { GeometryState, InsulationChoice } from "../../state/model";
-import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING } from "../../state/model";
+import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING, heatingChange } from "../../state/model";
 import type { WallMaterialChoice } from "../../state/model";
 import type { InsulationMaterial } from "../../types/schema";
 import { Button } from "../ui/Button";
@@ -570,7 +570,7 @@ export function Wizard() {
                     columns={3}
                     options={typedOptions(HEATING_LABELS)}
                     value={form.heating}
-                    onChange={(heating) => updateForm({ heating })}
+                    onChange={(heating) => updateForm(heatingChange(form, heating))}
                   />
                 </Field>
                 <Field label="Âge du chauffage" help={HELP_TEXTS.heatingAge}>
