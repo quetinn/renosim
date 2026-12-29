@@ -49,6 +49,7 @@ export interface HouseShape {
   levels: number;
   adjacency: FormState["adjacency"];
   shutters: FormState["solarProtections"];
+  glazing: FormState["glazing"];
   /** Insulation thickness drawn, in metres (0 = none). */
   walls: number;
   roof: number;
@@ -80,6 +81,7 @@ export function houseShape(form: FormState): HouseShape {
     levels: form.levels,
     adjacency: form.adjacency,
     shutters: form.solarProtections,
+    glazing: form.glazing,
     walls: drawnThickness(form.wallInsulation, p.wallThicknessCm),
     roof: drawnThickness(form.roofInsulation, p.roofThicknessCm),
     floor: drawnThickness(form.floorInsulation, p.floorThicknessCm),
@@ -144,6 +146,15 @@ function wallShape(outline: [number, number][], holes: Opening[]): THREE.Shape {
   return shape;
 }
 
+/** Frame width, number of panes and colour: a readable symbol per glazing. */
+const WINDOW_LOOK: Record<FormState["glazing"], { frame: number; panes: number; color: ColorName }> = {
+  single_glazing: { frame: 0.04, panes: 1, color: "wood" },
+  double_glazing_old: { frame: 0.055, panes: 2, color: "casing" },
+  double_glazing_recent: { frame: 0.065, panes: 2, color: "frame" },
+  double_glazing_low_e: { frame: 0.075, panes: 2, color: "frame" },
+  triple_glazing: { frame: 0.09, panes: 3, color: "anthracite" },
+};
+
 const SIDE_ANGLE: Record<Side, number> = {
   south: 0,
   east: Math.PI / 2,
@@ -196,8 +207,12 @@ function facade(s: HouseShape, side: Side, palette: Palette): THREE.Group {
   if (s.walls > 0) layer("insulation", lining, inner - s.walls, inner);
   layer("plaster", lining, inner - s.walls - 0.02, inner - s.walls);
 
+  const w = new Builder(palette);
+  w.group.userData.slot = "windows";
+  b.group.add(w.group);
+  const look = WINDOW_LOOK[s.glazing];
   for (const o of holes) {
-    const [a, c, e] = [o.u - o.w / 2, o.u + o.w / 2, 0.06];
+    const [a, c, e] = [o.u - o.w / 2, o.u + o.w / 2, look.frame];
     const z = H - 0.12;
     if (o.door) {
       b.box("door", a, c, o.y, o.y + o.h, z, z + 0.06);
@@ -205,11 +220,14 @@ function facade(s: HouseShape, side: Side, palette: Palette): THREE.Group {
       b.box("slab", a - 0.2, c + 0.2, 0, SLAB - 0.04, H, H + 0.6);
       continue;
     }
-    b.box("glass", a + e, c - e, o.y + e, o.y + o.h - e, z + 0.02, z + 0.04);
-    b.box("frame", a, c, o.y, o.y + e, z, z + 0.06);
-    b.box("frame", a, c, o.y + o.h - e, o.y + o.h, z, z + 0.06);
+    for (let i = 0; i < look.panes; i++) {
+      const pane = z + (0.06 * (i + 0.5)) / look.panes;
+      w.box("glass", a + e, c - e, o.y + e, o.y + o.h - e, pane - 0.003, pane + 0.003);
+    }
+    w.box(look.color, a, c, o.y, o.y + e, z, z + 0.06);
+    w.box(look.color, a, c, o.y + o.h - e, o.y + o.h, z, z + 0.06);
     for (const x of [a, o.u - e / 2, c - e]) {
-      b.box("frame", x, x + e, o.y + e, o.y + o.h - e, z, z + 0.06);
+      w.box(look.color, x, x + e, o.y + e, o.y + o.h - e, z, z + 0.06);
     }
     b.box("slab", a - 0.06, c + 0.06, o.y - 0.06, o.y, H - 0.05, H + 0.06);
   }
@@ -226,6 +244,7 @@ function facade(s: HouseShape, side: Side, palette: Palette): THREE.Group {
     }
   });
   b.group.rotation.y = SIDE_ANGLE[side];
+  b.group.userData.slot = "walls";
   return b.group;
 }
 
@@ -246,6 +265,7 @@ function roofPan(s: HouseShape, side: "south" | "north", palette: Palette): THRE
   pan.add(b.group);
   pan.position.y = ridgeHeight(s) + 0.02;
   if (side === "north") pan.rotation.y = Math.PI;
+  pan.userData.slot = "roof";
   return pan;
 }
 
@@ -276,6 +296,7 @@ export interface House {
   sides: Record<Side, THREE.Object3D[]>;
   /** Ceilings and upper floors: whole, or cut back so the rooms can be seen. */
   slabs: { whole: THREE.Group; cut: THREE.Group };
+  ground: THREE.Group;
 }
 
 /** Ceilings, upper floors and attic insulation, from the north wall to `front`. */
@@ -290,7 +311,7 @@ function slabStack(s: HouseShape, front: number, palette: Palette): THREE.Group 
   }
   if (s.roof > 0) {
     const y = eavesHeight(s) - 0.02;
-    b.box("insulation", -inner, inner, y, y + s.roof, -inner, front);
+    b.box("insulation", -inner, inner, y, y + s.roof, -inner, front).userData.slot = "roof";
   }
   return b.group;
 }
@@ -312,9 +333,14 @@ export function buildHouse(s: HouseShape, palette: Palette): House {
   }
 
   // Ground slab, with its insulation underneath.
-  b.box("slab", -inner, inner, SLAB - 0.1, SLAB - 0.02, -inner, inner);
-  b.box("parquet", -inner, inner, SLAB - 0.02, SLAB, -inner, inner);
-  if (s.floor > 0) b.box("insulation", -inner, inner, SLAB - 0.1 - s.floor, SLAB - 0.1, -inner, inner);
+  const ground = new Builder(palette);
+  ground.group.userData.slot = "floor";
+  ground.box("slab", -inner, inner, SLAB - 0.1, SLAB - 0.02, -inner, inner);
+  ground.box("parquet", -inner, inner, SLAB - 0.02, SLAB, -inner, inner);
+  if (s.floor > 0) {
+    ground.box("insulation", -inner, inner, SLAB - 0.1 - s.floor, SLAB - 0.1, -inner, inner);
+  }
+  b.group.add(ground.group);
 
   for (let level = 0; level < s.levels; level++) {
     const y = SLAB + level * s.storey;
@@ -323,7 +349,7 @@ export function buildHouse(s: HouseShape, palette: Palette): House {
   }
   const slabs = { whole: slabStack(s, inner, palette), cut: slabStack(s, CUT * H, palette) };
   b.group.add(slabs.whole, slabs.cut);
-  return { group: b.group, sides, slabs };
+  return { group: b.group, sides, slabs, ground: ground.group };
 }
 
 // ── Equipment ────────────────────────────────────────────────────────────────
@@ -563,6 +589,12 @@ export function buildEquipment(form: FormState, s: HouseShape, palette: Palette)
   return list;
 }
 
+/** Leftmost ground-floor window of the back wall, as seen in the open view. */
+function backWindow(s: HouseShape): THREE.Vector3 {
+  const o = openings(s, "north").reduce((best, q) => (q.y === best.y && q.u > best.u ? q : best));
+  return new THREE.Vector3(-o.u, o.y + o.h / 2, -s.half + WALL);
+}
+
 /** Where the marker of each slot floats. */
 export function slotAnchors(form: FormState, s: HouseShape): Record<SlotId, THREE.Vector3> {
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -579,7 +611,12 @@ export function slotAnchors(form: FormState, s: HouseShape): Record<SlotId, THRE
       : form.heating === "electric_joule"
         ? V(-0.62 * s.half, SLAB + 0.95, back)
         : V(0.72 * s.half, SLAB + 2.2, back);
+  const inner = s.half - WALL;
   return {
+    roof: V(-0.35 * s.half, eavesHeight(s) + s.roof + 0.3, CUT * s.half),
+    walls: V(-inner, SLAB + 1.5, 0.75 * inner),
+    windows: backWindow(s),
+    floor: V(0.1 * s.half, SLAB, 0.6 * s.half),
     heating: heatingAnchor,
     stove: hearth,
     dhw: V(0.38 * s.half, SLAB + 2.2, back),
@@ -596,7 +633,8 @@ export interface SlotView {
   radius: number;
   azimuth: number;
   elevation: number;
-  indoor: boolean;
+  /** Facades facing the camera removed; null keeps the current choice. */
+  open: true | null;
 }
 
 /** Close-up of each slot, used while its choices are open. */
@@ -607,12 +645,12 @@ export function slotViews(form: FormState, s: HouseShape): Record<SlotId, SlotVi
     radius,
     azimuth: 0.5,
     elevation: 0.24,
-    indoor: true,
+    open: true,
   });
   const outside = (p: THREE.Vector3): SlotView => ({
     ...at(p, 0.42, 0.8),
     azimuth: isShared(s, "east") ? 0.5 : 1.05,
-    indoor: false,
+    open: null,
   });
   const heating = (): SlotView => {
     switch (form.heating) {
@@ -633,7 +671,20 @@ export function slotViews(form: FormState, s: HouseShape): Record<SlotId, SlotVi
     }
   };
   const attic = atticSpot(s, form.ventilation);
+  const inner = s.half - WALL;
+  const edge = (x: number, y: number, z: number, radius: number, azimuth: number, elevation: number) => ({
+    point: new THREE.Vector3(x, y, z),
+    radius,
+    azimuth,
+    elevation,
+    open: true as const,
+  });
   return {
+    // The insulation shows on the cut edge of each wall or slab.
+    roof: edge(-0.1 * s.half, eavesHeight(s) + s.roof / 2, CUT * s.half, 0.95, 0.4, 0.3),
+    walls: edge(-inner + s.walls / 2, SLAB + 1.4, inner, 0.85, 0.45, 0.2),
+    floor: edge(inner - 0.5, SLAB, inner, 0.75, 0.6, 0.2),
+    windows: at(a.windows, a.windows.y, 1.05),
     heating: heating(),
     stove: at(a.stove, SLAB + 0.62, 0.9),
     dhw: at(a.dhw, SLAB + 1.1, 1.2),

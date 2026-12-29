@@ -1,11 +1,29 @@
-import { Droplets, Fan, Flame, FlameKindling, Plus, RotateCcw, Snowflake, X } from "lucide-react";
+import {
+  AppWindow,
+  BrickWall,
+  Droplets,
+  Fan,
+  Flame,
+  FlameKindling,
+  House,
+  Layers,
+  Plus,
+  RotateCcw,
+  Snowflake,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useAppState } from "../../state/AppState";
 import { RadioCards } from "../form/fields";
 import type { HouseViewer } from "./HouseViewer";
-import { SLOTS, type Slot, type SlotId } from "./slots";
+import { LiveLabel } from "./LiveLabel";
+import { SLOTS, type Slot, type SlotId, type SlotPart } from "./slots";
 
 const ICONS = {
+  roof: House,
+  walls: BrickWall,
+  windows: AppWindow,
+  floor: Layers,
   heating: Flame,
   stove: FlameKindling,
   dhw: Droplets,
@@ -14,11 +32,11 @@ const ICONS = {
 } as const;
 
 /**
- * 3D model of the house being described. It mirrors the form, and with
- * `editable` its markers write to the same form state. When WebGL is missing
+ * 3D model of the house being described. It mirrors the form, and the markers
+ * of the current `part` write to the same form state. When WebGL is missing
  * the same markers become a plain list of buttons.
  */
-export function HouseModel({ editable, startOpen }: { editable: boolean; startOpen: boolean }) {
+export function HouseModel({ part, startOpen }: { part: SlotPart | null; startOpen: boolean }) {
   const { form, updateForm } = useAppState();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -29,8 +47,6 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
   const [folded, setFolded] = useState(false);
   const [active, setActive] = useState<SlotId | null>(null);
   const [message, setMessage] = useState("");
-  const editableRef = useRef(editable);
-  editableRef.current = editable;
 
   // three.js is only downloaded once the form is on screen.
   useEffect(() => {
@@ -41,11 +57,11 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
         viewerRef.current = new HouseViewer(canvasRef.current, {
           onMarkers: (positions) => {
             for (const [id, button] of markersRef.current) {
-              const { x, y } = positions[id];
-              button.style.transform = `translate(${x - 22}px, ${y - 22}px)`;
+              const p = positions[id];
+              if (p) button.style.transform = `translate(${p.x - 22}px, ${p.y - 22}px)`;
             }
           },
-          onPick: (slot) => editableRef.current && setActive(slot),
+          onPick: setActive,
           onLost: () => setStatus("failed"),
         });
         setStatus("ready");
@@ -61,12 +77,15 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
   }, []);
 
   useEffect(() => setOpen(startOpen), [startOpen]);
-  useEffect(() => viewerRef.current?.update(form), [form, status, editable]);
+  useEffect(() => viewerRef.current?.update(form), [form, status]);
+  // Hidden slots (no back-up stove with wood heating) must not push the others.
+  useEffect(() => {
+    const shown = SLOTS.filter((s) => s.part === part && s.available(form));
+    viewerRef.current?.setShown(shown.map((s) => s.id));
+  }, [form, status, part]);
   useEffect(() => viewerRef.current?.setOpen(open), [open, status]);
   useEffect(() => viewerRef.current?.setFocus(active), [active, status]);
-  useEffect(() => {
-    if (!editable) setActive(null);
-  }, [editable]);
+  useEffect(() => setActive(null), [part]);
   // On phones the choices open as a bottom sheet: bring the model above it.
   useEffect(() => {
     if (active && matchMedia("(width < 64rem)").matches) {
@@ -81,7 +100,7 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
     });
   }, []);
 
-  const slots = editable ? SLOTS.filter((s) => s.available(form)) : [];
+  const slots = SLOTS.filter((s) => s.part === part && s.available(form));
   const slot = slots.find((s) => s.id === active) ?? null;
   const failed = status === "failed";
   const currentLabel = (s: Slot) => s.options.find((o) => o.value === s.value(form))?.label ?? "";
@@ -101,6 +120,7 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
             aria-label="Maison en 3D, mise à jour avec vos réponses. Glissez ou utilisez les flèches pour la tourner."
             className="block h-60 w-full cursor-grab touch-pan-y active:cursor-grabbing sm:h-80 lg:h-[26rem]"
           />
+          <LiveLabel />
           {status === "loading" && (
             <p className="absolute inset-0 grid place-items-center text-sm text-ink-soft">
               Construction de la maquette…
@@ -215,6 +235,7 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
           key={slot.id}
           slot={slot}
           value={slot.value(form)}
+          note={slot.note?.(form) ?? null}
           onChange={(value) => {
             updateForm(slot.patch(value, form));
             const label = slot.options.find((o) => o.value === value)?.label ?? "";
@@ -234,11 +255,13 @@ export function HouseModel({ editable, startOpen }: { editable: boolean; startOp
 function SlotPanel({
   slot,
   value,
+  note,
   onChange,
   onClose,
 }: {
   slot: Slot;
   value: string;
+  note: string | null;
   onChange: (value: string) => void;
   onClose: () => void;
 }) {
@@ -267,6 +290,7 @@ function SlotPanel({
         </button>
       </div>
       <RadioCards name={slot.title} columns={2} options={slot.options} value={value} onChange={onChange} />
+      {note && <p className="mt-3 text-sm text-ink-soft">{note}</p>}
     </div>
   );
 }

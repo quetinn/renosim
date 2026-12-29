@@ -28,7 +28,7 @@ import {
 } from "../../i18n/fr";
 import { useAppState } from "../../state/AppState";
 import type { GeometryState, InsulationChoice } from "../../state/model";
-import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING, heatingChange } from "../../state/model";
+import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING, heatingChange, insulationFromState } from "../../state/model";
 import type { WallMaterialChoice } from "../../state/model";
 import type { InsulationMaterial } from "../../types/schema";
 import { Button } from "../ui/Button";
@@ -156,13 +156,7 @@ function InsulationField({
         columns={2}
         options={typedOptions(INSULATION_STATE_LABELS)}
         value={choice.state}
-        onChange={(state) =>
-          onChange(
-            state === "known_r"
-              ? { state, material: "glass_wool", thicknessCm: 20 }
-              : { state },
-          )
-        }
+        onChange={(state) => onChange(insulationFromState(state))}
       />
       {choice.state === "known_r" && (
         <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -274,7 +268,10 @@ export function Wizard() {
       >
       {showModel && (
         <div className="sticky top-[4.5rem] z-30 mt-6 lg:top-20 lg:order-2 lg:mt-8">
-          <HouseModel editable={step === 3} startOpen={step > 1} />
+          <HouseModel
+            part={step === 2 ? "envelope" : step === 3 ? "systems" : null}
+            startOpen={step > 1}
+          />
         </div>
       )}
       <div className={`relative overflow-hidden lg:mt-8 ${showModel ? "mt-4" : "mt-8"}`}>

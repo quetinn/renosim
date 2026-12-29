@@ -989,8 +989,18 @@ du formulaire (environ 138 ko compressés).
 `equipmentModels.ts` (formes et cotes validées par l'auteur). La vue se rapproche de l'équipement
 quand on ouvre ses choix. Chaque équipement ne compte qu'un maillage par matériau.
 
+**Enveloppe et étiquette en direct (29/12) :** à l'étape « Enveloppe », le toit, les murs, le
+plancher bas et les fenêtres se changent aussi sur la maquette ; la vue montre l'épaisseur d'isolant
+sur la coupe. L'étiquette conventionnelle s'affiche sur la maquette dès le formulaire : même appel
+au moteur que l'écran de résultats, 0,2 s après la dernière réponse. Moteur inchangé.
+
+**Constaté :** décrire un plancher bas isolé peut augmenter légèrement la consommation (maison type
+aux murs et combles rénovés : 157,8 → 159,3 kWhep/m²·an). C'est l'effet du pont thermique k_pb déjà
+décrit en D-26 pour le geste ; ici il touche la description de départ. Une phrase l'explique sur la
+maquette. À trancher : garder la valeur 3CL ou l'écarter comme pour le geste.
+
 **Limites :** radiateurs, chaudières fioul et bois et chauffe-eau gaz restent des formes simples aux
-dimensions estimées ; maisons seulement ; type de vitrage, matériau et sous-sol non dessinés.
+dimensions estimées ; maisons seulement ; matériau et sous-sol non dessinés ; vitrage symbolisé par son cadre.
 
 ## 2026-12-29 — Corrections du bilan des sites
 

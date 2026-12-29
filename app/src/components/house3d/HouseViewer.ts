@@ -34,7 +34,7 @@ const POP_MS = 420;
 const TRAVEL_MS = 550;
 
 export interface ViewerCallbacks {
-  onMarkers: (positions: Record<SlotId, { x: number; y: number }>) => void;
+  onMarkers: (positions: Partial<Record<SlotId, { x: number; y: number }>>) => void;
   onPick: (slot: SlotId) => void;
   onLost: () => void;
 }
@@ -70,6 +70,8 @@ export class HouseViewer {
   private frame = 0;
   private views: Record<SlotId, SlotView> | null = null;
   private focused: SlotId | null = null;
+  /** Slots whose markers are on screen. */
+  private shown: readonly SlotId[] = [];
   /** Angles to come back to when the close-up ends. */
   private before: { azimuth: number; elevation: number } | null = null;
   private seen = { target: new THREE.Vector3(), distance: 0 };
@@ -158,6 +160,11 @@ export class HouseViewer {
   setOpen(open: boolean) {
     this.open = open;
     this.requestRender(true);
+  }
+
+  setShown(slots: readonly SlotId[]) {
+    this.shown = slots;
+    this.requestRender();
   }
 
   /** Close-up on one place of the house, or back to the whole house. */
@@ -290,7 +297,7 @@ export class HouseViewer {
     camera.updateMatrixWorld();
 
     // Open view: remove the facades (and roof slope) that face the camera.
-    const open = this.open || Boolean(view?.indoor);
+    const open = this.open || view?.open === true;
     for (const side of Object.keys(SIDE_NORMAL) as Side[]) {
       const [nx, nz] = SIDE_NORMAL[side];
       const facing = nx * direction.x + nz * direction.z > 0.12;
@@ -314,8 +321,8 @@ export class HouseViewer {
 
   private reportMarkers(anchors: Record<SlotId, THREE.Vector3>) {
     const { clientWidth: w, clientHeight: h } = this.canvas;
-    const entries = (Object.entries(anchors) as [SlotId, THREE.Vector3][]).map(([id, anchor]) => {
-      const p = anchor.clone().project(this.camera);
+    const entries = this.shown.map((id) => {
+      const p = anchors[id].clone().project(this.camera);
       return { id, x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
     });
     // Keep the 44 px touch targets apart on small screens.
@@ -340,9 +347,8 @@ export class HouseViewer {
       }
     }
     this.callbacks.onMarkers(
-      Object.fromEntries(entries.map(({ id, x, y }) => [id, { x, y }])) as Record<
-        SlotId,
-        { x: number; y: number }
+      Object.fromEntries(entries.map(({ id, x, y }) => [id, { x, y }])) as Partial<
+        Record<SlotId, { x: number; y: number }>
       >,
     );
   }
@@ -414,12 +420,16 @@ export class HouseViewer {
     const visible = this.house
       ? Object.values(this.house.sides)
           .flat()
+          .concat(this.house.slabs.cut, this.house.slabs.whole, this.house.ground)
           .filter((p) => p.visible)
       : [];
     const hit = ray.intersectObjects([...visible, ...this.equipment.map((q) => q.group)], true)[0];
     for (let o: THREE.Object3D | null = hit?.object ?? null; o; o = o.parent) {
       const slot = o.userData.slot as Equipment["slot"] | undefined;
-      if (slot && slot !== "decor") return this.callbacks.onPick(slot);
+      if (slot && slot !== "decor") {
+        if (this.shown.includes(slot)) this.callbacks.onPick(slot);
+        return;
+      }
     }
   }
 }

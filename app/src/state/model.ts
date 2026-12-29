@@ -133,6 +133,11 @@ export type InsulationChoice =
   | { state: "uninsulated" | "period_default" | "renovated" }
   | { state: "known_r"; material: InsulationMaterial; thicknessCm: number };
 
+/** Insulation answer for a state picked in the form or on the 3D model. */
+export function insulationFromState(state: InsulationChoice["state"]): InsulationChoice {
+  return state === "known_r" ? { state, material: "glass_wool", thicknessCm: 20 } : { state };
+}
+
 // ── Form state ───────────────────────────────────────────────────────────────
 
 /** Optional user-known surfaces; null = derive from the M-1 reconstruction. */
