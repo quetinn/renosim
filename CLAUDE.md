@@ -65,6 +65,10 @@ font partie de la v1.0 et priment sur les exclusions du §2.2 pour les points co
   Valorisation (même demande, périmètre « valorisation » choisi par l'auteur) : probabilités
   d'étiquette mesurées contre la base ADEME (D-29) et carbone gris des gestes avec retour
   carbone, d'après les données par défaut de l'État dans la base INIES (D-30).
+- **Maquette 3D (demande du 28/12/2026)** : maison 3D à côté du formulaire, dont les parois et les
+  équipements se changent directement, avec l'étiquette conventionnelle en direct. Elle ne fait
+  qu'écrire dans l'état du formulaire et afficher la sortie du moteur. Dépendance ajoutée à la
+  pile du §6.1 : `three`, chargée à l'ouverture du formulaire.
 - **Convention datée** : coefficient d'énergie primaire de l'électricité selon le calendrier
   réglementaire (D-13), prix conventionnels du DPE en vigueur, coûts indexés sur l'indice BT01.
 

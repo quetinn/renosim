@@ -974,6 +974,34 @@ sourcée n'est disponible.
 (`PortfolioBanner.tsx`, masqué à l'impression) et aperçu de partage Open Graph
 (`app/public/apercu.jpg`). Moteur inchangé. `npm run build` passe.
 
+## 2026-12-28 — Essai : maquette 3D dans le formulaire (non publié)
+
+**Fait :** maison 3D dessinée d'après l'état du formulaire (`app/src/components/house3d/`), à côté
+du parcours dès l'étape 2. À l'étape « Systèmes », cinq emplacements (chauffage, poêle d'appoint,
+eau chaude, ventilation, climatisation) écrivent dans le même `FormState` : le formulaire reste la
+seule source, la maquette ne garde aucun état. Sans WebGL, une liste de boutons la remplace.
+Moteur et schéma JSON inchangés.
+
+**Écart au brief (§6.1) à valider :** nouvelle dépendance `three`, chargée seulement à l'ouverture
+du formulaire (environ 138 ko compressés).
+
+**Équipements (29/12) :** dix modèles dessinés aux cotes de fiches fabricants, citées dans
+`equipmentModels.ts` (formes et cotes validées par l'auteur). La vue se rapproche de l'équipement
+quand on ouvre ses choix. Chaque équipement ne compte qu'un maillage par matériau.
+
+**Enveloppe et étiquette en direct (29/12) :** à l'étape « Enveloppe », le toit, les murs, le
+plancher bas et les fenêtres se changent aussi sur la maquette ; la vue montre l'épaisseur d'isolant
+sur la coupe. L'étiquette conventionnelle s'affiche sur la maquette dès le formulaire : même appel
+au moteur que l'écran de résultats, 0,2 s après la dernière réponse. Moteur inchangé.
+
+**Constaté :** décrire un plancher bas isolé peut augmenter légèrement la consommation (maison type
+aux murs et combles rénovés : 157,8 → 159,3 kWhep/m²·an). C'est l'effet du pont thermique k_pb déjà
+décrit en D-26 pour le geste ; ici il touche la description de départ. Une phrase l'explique sur la
+maquette. À trancher : garder la valeur 3CL ou l'écarter comme pour le geste.
+
+**Limites :** radiateurs, chaudières fioul et bois et chauffe-eau gaz restent des formes simples aux
+dimensions estimées ; maisons seulement ; matériau et sous-sol non dessinés ; vitrage symbolisé par son cadre.
+
 ## 2026-12-29 — Corrections du bilan des sites
 
 **Fait (interface seulement, moteur inchangé) :**

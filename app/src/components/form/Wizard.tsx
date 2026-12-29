@@ -28,10 +28,11 @@ import {
 } from "../../i18n/fr";
 import { useAppState } from "../../state/AppState";
 import type { GeometryState, InsulationChoice } from "../../state/model";
-import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING, heatingChange } from "../../state/model";
+import { WALL_MATERIAL_DEFAULT_THICKNESS_CM, WOOD_MAIN_HEATING, heatingChange, insulationFromState } from "../../state/model";
 import type { WallMaterialChoice } from "../../state/model";
 import type { InsulationMaterial } from "../../types/schema";
 import { Button } from "../ui/Button";
+import { HouseModel } from "../house3d/HouseModel";
 import { InfoTip } from "../ui/InfoTip";
 import { Field, NumberInput, RadioCards, Segmented, type Option } from "../form/fields";
 
@@ -155,13 +156,7 @@ function InsulationField({
         columns={2}
         options={typedOptions(INSULATION_STATE_LABELS)}
         value={choice.state}
-        onChange={(state) =>
-          onChange(
-            state === "known_r"
-              ? { state, material: "glass_wool", thicknessCm: 20 }
-              : { state },
-          )
-        }
+        onChange={(state) => onChange(insulationFromState(state))}
       />
       {choice.state === "known_r" && (
         <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -211,6 +206,8 @@ export function Wizard() {
 
   const zone = climateZoneFromPostalCode(form.postalCode);
   const canContinue = step === 0 ? zone !== null : true;
+  // The 3D model only knows how to draw houses (no apartment view yet).
+  const showModel = step > 0 && form.dwellingType === "house";
 
   const go = (delta: number) => {
     setDirection(delta);
@@ -226,7 +223,7 @@ export function Wizard() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className={`mx-auto px-4 py-10 sm:px-6 ${showModel ? "max-w-3xl lg:max-w-6xl" : "max-w-3xl"}`}>
       {/* Stepper */}
       <ol className="flex items-center gap-1 sm:gap-2" aria-label="Étapes du parcours">
         {STEPS.map((label, i) => {
@@ -264,7 +261,20 @@ export function Wizard() {
         })}
       </ol>
 
-      <div className="relative mt-8 overflow-hidden">
+      <div
+        className={
+          showModel ? "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6" : ""
+        }
+      >
+      {showModel && (
+        <div className="sticky top-[4.5rem] z-30 mt-6 lg:top-20 lg:order-2 lg:mt-8">
+          <HouseModel
+            part={step === 2 ? "envelope" : step === 3 ? "systems" : null}
+            startOpen={step > 1}
+          />
+        </div>
+      )}
+      <div className={`relative overflow-hidden lg:mt-8 ${showModel ? "mt-4" : "mt-8"}`}>
         <AnimatePresence mode="wait" custom={direction}>
           <motion.section
             key={step}
@@ -656,6 +666,7 @@ export function Wizard() {
             )}
           </motion.section>
         </AnimatePresence>
+      </div>
       </div>
 
       {/* Navigation */}

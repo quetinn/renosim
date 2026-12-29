@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { climateZoneFromPostalCode } from "../data/climateZones";
 import { useEngine } from "../pyodide/PyodideContext";
 import type {
   DpeClass,
@@ -369,38 +370,48 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   // screen and any input changes; stale responses are dropped on cleanup.
   // The label-target search (63 combinations) is only requested where it is
   // displayed, to keep the results screen updates instant.
-  const shouldSimulate = view === "results" || view === "scenarios";
+  // The form shows the label live beside the 3D model, once the place is known.
+  const inForm = view === "form";
+  const shouldSimulate =
+    view === "results" ||
+    view === "scenarios" ||
+    (inForm && climateZoneFromPostalCode(form.postalCode) !== null);
   const wantLabelTargets = view === "scenarios";
   useEffect(() => {
     if (!shouldSimulate || !engine) return;
     let cancelled = false;
-    try {
-      const payload = simulationPayload(
-        form,
-        occupancy,
-        activeMeasures,
-        params,
-        vintage,
-        wantLabelTargets,
-      );
-      engine
-        .runSimulation(payload)
-        .then((result) => {
-          if (cancelled) return;
-          setOutput(result);
-          setSimulationError(null);
-        })
-        .catch((err: unknown) => {
-          if (cancelled) return;
-          setSimulationError(err instanceof Error ? err.message : String(err));
-        });
-    } catch (err) {
-      setSimulationError(err instanceof Error ? err.message : String(err));
-    }
+    const run = () => {
+      try {
+        const payload = simulationPayload(
+          form,
+          occupancy,
+          activeMeasures,
+          params,
+          vintage,
+          wantLabelTargets,
+        );
+        engine
+          .runSimulation(payload)
+          .then((result) => {
+            if (cancelled) return;
+            setOutput(result);
+            setSimulationError(null);
+          })
+          .catch((err: unknown) => {
+            if (cancelled) return;
+            setSimulationError(err instanceof Error ? err.message : String(err));
+          });
+      } catch (err) {
+        setSimulationError(err instanceof Error ? err.message : String(err));
+      }
+    };
+    // While typing in the form, wait for a pause before computing.
+    const timer = window.setTimeout(run, inForm ? 200 : 0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [shouldSimulate, wantLabelTargets, engine, form, occupancy, activeMeasures, params, vintage]);
+  }, [inForm, shouldSimulate, wantLabelTargets, engine, form, occupancy, activeMeasures, params, vintage]);
 
   const value = useMemo<AppStateValue>(
     () => ({
