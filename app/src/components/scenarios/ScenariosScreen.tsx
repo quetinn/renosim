@@ -32,8 +32,10 @@ import {
 } from "../../i18n/fr";
 import { useEngine } from "../../pyodide/PyodideContext";
 import { useAppState } from "../../state/AppState";
+import { HEATING_SYSTEMS } from "../../state/model";
 import type {
   EmbodiedCarbon,
+  EnergyCarrier,
   HeatPumpSizing,
   InsulationMaterial,
   InsulationObligation,
@@ -52,6 +54,7 @@ import {
   formatPayback,
 } from "../../utils/format";
 import { Button } from "../ui/Button";
+import { engineFallback } from "../ui/EngineFallback";
 import { InfoTip } from "../ui/InfoTip";
 import { PageActions } from "../ui/PageActions";
 import { DpeBadge } from "../results/DpeScale";
@@ -97,6 +100,18 @@ const SHORT_TITLES: Record<string, string> = {
   bouquet: "Votre bouquet",
 };
 
+/**
+ * Button text of a predefined bundle, or null when it does not apply. The
+ * "way out of fuel oil" bundle is offered to gas homes under its own name, and
+ * hidden when the home burns neither.
+ */
+function bundleTitle(key: string, carrier: EnergyCarrier): string | null {
+  if (key === "sortie_du_fioul" && carrier !== "fuel_oil") {
+    return carrier === "natural_gas" ? "Sortie du gaz" : null;
+  }
+  return BUNDLE_LABELS[key]?.title ?? null;
+}
+
 /** Ordre des niveaux de confort d'été pour comparer avant/après. */
 const SUMMER_LEVEL_ORDER: SummerComfortLevel[] = ["insufficient", "medium", "good"];
 
@@ -135,7 +150,7 @@ const selectClass =
 const CostGainChart = lazy(() => import("./CostGainChart"));
 
 export function ScenariosScreen() {
-  const { status } = useEngine();
+  const { status, error } = useEngine();
   const {
     output,
     activeMeasures,
@@ -150,12 +165,17 @@ export function ScenariosScreen() {
     simulationError,
   } = useAppState();
 
+  const fallback = engineFallback(
+    status === "error" ? (error ?? "Erreur inconnue.") : null,
+    simulationError,
+  );
+  if (fallback) return fallback;
   if (!output || status !== "ready") {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-28 text-center">
         <Loader2 size={32} className="animate-spin text-pine" aria-hidden />
         <p className="text-sm text-ink-soft">
-          {simulationError ?? "Chargement du moteur de calcul…"}
+          Chargement du moteur de calcul…
         </p>
       </div>
     );
@@ -196,7 +216,7 @@ export function ScenariosScreen() {
               {formatInt(baseline.primary_energy_kwh_m2)} kWhep/m²·an.
             </p>
           </div>
-          <div className="flex items-center gap-1 print:hidden">
+          <div className="flex flex-wrap items-center gap-1 print:hidden">
             <PageActions />
             <Button variant="ghost" onClick={() => setView("results")}>
               <ArrowLeft size={16} aria-hidden />
@@ -212,17 +232,17 @@ export function ScenariosScreen() {
           aria-label="Bouquets prédéfinis"
         >
           {Object.entries(output.bundles).map(([key, measures]) => {
-            const label = BUNDLE_LABELS[key];
-            if (!label) return null;
+            const title = bundleTitle(key, HEATING_SYSTEMS[form.heating].carrier);
+            if (!title) return null;
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => applyBundle(measures)}
-                title={label.description}
+                title={BUNDLE_LABELS[key].description}
                 className="min-h-11 cursor-pointer rounded-full border border-pine/40 bg-pine-mist px-5 py-2 text-sm font-semibold text-pine-deep transition-all hover:border-pine hover:bg-pine-soft"
               >
-                {label.title}
+                {title}
               </button>
             );
           })}

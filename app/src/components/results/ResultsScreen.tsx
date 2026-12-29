@@ -20,6 +20,7 @@ import { HEATING_SYSTEMS } from "../../state/model";
 import type { RegulationVintage, SimulationResult } from "../../types/schema";
 import { formatInt, formatOneDecimal } from "../../utils/format";
 import { Button } from "../ui/Button";
+import { engineFallback } from "../ui/EngineFallback";
 import { InfoTip } from "../ui/InfoTip";
 import { PageActions } from "../ui/PageActions";
 import { Segmented, NumberInput } from "../form/fields";
@@ -83,17 +84,11 @@ export function ResultsScreen() {
   const zone = climateZoneFromPostalCode(form.postalCode);
   const heatingCarrier = HEATING_SYSTEMS[form.heating].carrier;
 
-  if (status === "error") {
-    return (
-      <Fallback
-        title="Le moteur de calcul n'a pas pu se charger"
-        detail={error ?? "Erreur inconnue."}
-      />
-    );
-  }
-  if (simulationError) {
-    return <Fallback title="La simulation a échoué" detail={simulationError} />;
-  }
+  const fallback = engineFallback(
+    status === "error" ? (error ?? "Erreur inconnue.") : null,
+    simulationError,
+  );
+  if (fallback) return fallback;
   if (!output) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-28 text-center">
@@ -138,7 +133,7 @@ export function ResultsScreen() {
               </button>
             </p>
           </div>
-          <div className="flex items-center gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <PageActions />
             <Button size="lg" variant="accent" onClick={() => setView("scenarios")}>
               Explorer les scénarios
@@ -177,8 +172,8 @@ export function ResultsScreen() {
                 }
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-ink-faint">
-              Convention énergie primaire :
+            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-faint">
+              <span className="max-sm:w-full">Convention énergie primaire :</span>
               <Segmented
                 name="Convention DPE"
                 options={[
@@ -423,7 +418,7 @@ export function ResultsScreen() {
         {/* Printed / PDF report: the inputs travel with the outputs (#11). */}
         <PrintHypotheses form={form} />
 
-        <div className="mt-8 flex items-center justify-between print:hidden">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Button variant="ghost" onClick={() => setView("form")}>
             <ArrowLeft size={16} aria-hidden />
             Modifier ma description
@@ -488,30 +483,6 @@ function PassoireAlert({ label }: { label: string }) {
         </p>
       </div>
     </section>
-  );
-}
-
-function Fallback({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-28 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-clay-soft text-clay">
-        <AlertTriangle size={26} aria-hidden />
-      </span>
-      <h2 className="font-display text-2xl font-semibold">{title}</h2>
-      <p className="text-sm leading-relaxed text-ink-soft">{detail}</p>
-      <p className="text-sm text-ink-soft">
-        Réessayez en rechargeant la page. Si le problème persiste, signalez-le sur{" "}
-        <a
-          href="https://github.com/quetinn/renosim/issues"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-pine hover:underline"
-        >
-          le dépôt du projet
-        </a>
-        .
-      </p>
-    </div>
   );
 }
 

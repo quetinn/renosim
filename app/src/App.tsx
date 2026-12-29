@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Wizard } from "./components/form/Wizard";
 import { Landing } from "./components/landing/Landing";
 import { Footer } from "./components/layout/Footer";
@@ -12,6 +12,12 @@ import { useAppState } from "./state/AppState";
 function App() {
   const { view } = useAppState();
   const [methodOpen, setMethodOpen] = useState(false);
+
+  // Each screen starts at its top, not where the previous one was scrolled.
+  useEffect(() => {
+    // Braces matter: recent browsers return a promise from scrollTo.
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [view]);
 
   return (
     <div className="flex min-h-dvh flex-col">

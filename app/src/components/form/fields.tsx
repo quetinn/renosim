@@ -88,7 +88,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={name}
-      className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-surface p-1"
+      className="inline-flex flex-wrap gap-1 rounded-[23px] border border-line bg-surface p-1"
     >
       {options.map((opt) => {
         const selected = opt.value === value;
